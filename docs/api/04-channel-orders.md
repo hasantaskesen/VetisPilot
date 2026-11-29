@@ -37,7 +37,11 @@ Channels **do not log in**. The signature is their proof: only the channel and V
 ```powershell
 java tools/SendChannelOrder.java HTGO HT-10490 2 DRY-001:2 BAK-003:1 --note "Ring twice"
 java tools/SendChannelOrder.java HTGO HT-10491 2 DRY-001:1 --wrong-signature
+java tools/SendChannelOrder.java products
+java tools/SendChannelOrder.java HTGO next 2 BEV-003:2 HSH-006:1 BEV-006:3 DRY-001:2 --note "…"
 ```
+`products` lists every product code with name, size, litres, price and stock; `next` instead of an order number takes the next number of the channel (highest so far + 1, e.g. HT-10524), so the numbers always stay in order. Both read the local database through Docker.
+
 Tried on PostgreSQL: new order → 201 · same order again → 200 `duplicate` · wrong signature → 401 · yoghurt ×5 with stock 3 and chips closed in HTGO → 201 with two warnings · unknown product → 422 · GK order → 201. The new orders appear at once in the branch's *Pending* list ([API 03](03-orders.md)); the refused ones are nowhere in the database.
 
 ## 4. Tests

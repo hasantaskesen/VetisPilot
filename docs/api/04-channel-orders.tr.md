@@ -37,7 +37,11 @@ Kanallar **giriş yapmaz**. Kanıtları imzadır: kanalın anahtarını sadece k
 ```powershell
 java tools/SendChannelOrder.java HTGO HT-10490 2 DRY-001:2 BAK-003:1 --note "Ring twice"
 java tools/SendChannelOrder.java HTGO HT-10491 2 DRY-001:1 --wrong-signature
+java tools/SendChannelOrder.java products
+java tools/SendChannelOrder.java HTGO next 2 BEV-003:2 HSH-006:1 BEV-006:3 DRY-001:2 --note "…"
 ```
+`products` her ürün kodunu ad, boyut, litre, fiyat ve stokla listeler; sipariş numarası yerine `next` yazınca kanalın sıradaki numarası alınır (şimdiye kadarki en büyük + 1, ör. HT-10524), böylece numaralar hep sıralı kalır. İkisi de yerel veritabanını Docker üzerinden okur.
+
 PostgreSQL'de denendi: yeni sipariş → 201 · aynı sipariş tekrar → 200 `duplicate` · yanlış imza → 401 · stoğu 3 olan yoğurttan 5 adet ve HTGO'da kapalı cips → iki uyarıyla 201 · bilinmeyen ürün → 422 · GK siparişi → 201. Yeni siparişler hemen şubenin *Bekliyor* listesinde görünür ([API 03](03-orders.tr.md)); reddedilenler veritabanında hiçbir yerde yok.
 
 ## 4. Testler

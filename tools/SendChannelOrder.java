@@ -16,21 +16,32 @@ import javax.crypto.spec.SecretKeySpec;
  * (US-05, rule R5). Handy to try the intake by hand; a small first step towards the channel simulator (US-29).
  *
  * Run from the project root while the backend is running:
- *   java tools/SendChannelOrder.java HTGO HT-10490 2 DRY-001:2 BAK-003:1
+ *   java tools/SendChannelOrder.java products                                    (product codes, litres, stock)
+ *   java tools/SendChannelOrder.java HTGO next 2 DRY-001:2 BAK-003:1              (next free number, e.g. HT-10524)
  *   java tools/SendChannelOrder.java GK GK-55130 2 SWT-001:3 --note "Ring twice"
- *   java tools/SendChannelOrder.java HTGO HT-10491 2 DRY-001:1 --wrong-signature      (must be refused)
+ *   java tools/SendChannelOrder.java HTGO next 2 DRY-001:1 --wrong-signature      (must be refused)
  *
- * Arguments: channel, order number, branch id, then sku:quantity pairs.
+ * Arguments: channel, order number (or "next"), branch id, then sku:quantity pairs.
+ * "next" and "products" read the local database through Docker (container vetispilot-db) – a helper for testing.
  */
 public class SendChannelOrder {
 
     public static void main(String[] args) throws Exception {
+        if (args.length >= 1 && args[0].equalsIgnoreCase("products")) {
+            System.out.print(query("""
+                    SELECT rpad(p.sku, 9) || rpad(p.name_tr || ' ' || p.size_tr, 40) || lpad(to_char(p.volume_l, 'FM990.00'), 6) || ' L'
+                           || lpad(to_char(p.price, 'FM990.00'), 8) || ' €' || lpad(COALESCE(bs.quantity, 0)::text, 6) || ' in stock'
+                      FROM products p LEFT JOIN branch_stock bs ON bs.product_id = p.id
+                     WHERE p.status = 'ACTIVE' ORDER BY p.volume_l DESC, p.sku"""));
+            return;
+        }
         if (args.length < 4) {
-            System.out.println("Usage: java tools/SendChannelOrder.java <HTGO|GK> <orderNo> <branchId> <SKU:qty>... [--note text] [--wrong-signature]");
+            System.out.println("Usage: java tools/SendChannelOrder.java <HTGO|GK> <orderNo|next> <branchId> <SKU:qty>... [--note text] [--wrong-signature]");
+            System.out.println("       java tools/SendChannelOrder.java products");
             return;
         }
         String channel = args[0].toUpperCase(java.util.Locale.ROOT);
-        String orderNo = args[1];
+        String orderNo = args[1].equalsIgnoreCase("next") ? nextOrderNo(channel) : args[1];
         String branchId = args[2];
         List<String> items = new ArrayList<>();
         String note = null;
@@ -63,6 +74,33 @@ public class SendChannelOrder {
         HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
         System.out.println("Sent:   " + body);
         System.out.println("Answer: HTTP " + response.statusCode() + " " + response.body());
+    }
+
+    /**
+     * The next number in the channel's own sequence: highest number so far + 1 (HT-10523 → HT-10524).
+     * In real life the channel makes its numbers; this tool imitates it with the numbers already in the database.
+     */
+    private static String nextOrderNo(String channel) throws Exception {
+        String prefix = channel.equals("GK") ? "GK-" : "HT-";
+        String max = query("SELECT COALESCE(max(substring(external_order_no from 4)::int), 0) FROM orders o "
+                + "JOIN channels c ON c.id = o.channel_id WHERE c.code = '" + channel + "' AND external_order_no ~ '^[A-Z]{2}-[0-9]+$'").trim();
+        long next = Long.parseLong(max) + 1;
+        if (next == 1) {
+            next = channel.equals("GK") ? 55001 : 10001;   // empty database: start of the sample ranges
+        }
+        System.out.println("Next order number: " + prefix + next);
+        return prefix + next;
+    }
+
+    /** Runs a read-only SQL query in the local database container and returns the rows as text. */
+    private static String query(String sql) throws Exception {
+        Process p = new ProcessBuilder("docker", "exec", "vetispilot-db", "psql", "-U", readEnv("POSTGRES_USER"),
+                "-d", readEnv("POSTGRES_DB"), "-At", "-c", sql).redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        if (p.waitFor() != 0) {
+            throw new IllegalStateException("Database not reachable – is Docker running?\n" + out);
+        }
+        return out;
     }
 
     /** Reads one value from .env in the project root (the key is never printed). */

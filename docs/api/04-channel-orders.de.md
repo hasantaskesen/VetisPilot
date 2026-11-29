@@ -37,7 +37,11 @@ Kanäle **melden sich nicht an**. Die Signatur ist ihr Nachweis: Nur der Kanal u
 ```powershell
 java tools/SendChannelOrder.java HTGO HT-10490 2 DRY-001:2 BAK-003:1 --note "Ring twice"
 java tools/SendChannelOrder.java HTGO HT-10491 2 DRY-001:1 --wrong-signature
+java tools/SendChannelOrder.java products
+java tools/SendChannelOrder.java HTGO next 2 BEV-003:2 HSH-006:1 BEV-006:3 DRY-001:2 --note "…"
 ```
+`products` listet jeden Produktcode mit Name, Größe, Litern, Preis und Bestand; `next` statt einer Bestellnummer nimmt die nächste Nummer des Kanals (höchste bisher + 1, z. B. HT-10524), so bleiben die Nummern immer in Reihenfolge. Beide lesen die lokale Datenbank über Docker.
+
 Mit PostgreSQL ausprobiert: neue Bestellung → 201 · dieselbe noch einmal → 200 `duplicate` · falsche Signatur → 401 · Joghurt ×5 bei Bestand 3 und Chips bei HTGO geschlossen → 201 mit zwei Warnungen · unbekanntes Produkt → 422 · GK-Bestellung → 201. Die neuen Bestellungen erscheinen sofort in der Liste *Offen* der Filiale ([API 03](03-orders.de.md)); die abgelehnten stehen nirgends in der Datenbank.
 
 ## 4. Tests
