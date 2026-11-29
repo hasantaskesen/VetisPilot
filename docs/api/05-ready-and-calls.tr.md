@@ -43,5 +43,5 @@ Veritabanında: kruvasan `REMOVED`, karar `APPROVED`, 0,00 €; muz `PICKED` 1,0
 - `AmountProtectionTest` – belgedeki tablonun sayılarıyla 7 test (7,00 € → en fazla 8,05 €, 5,95 €'nun altında onay), 15 kg muz, ağırlığa göre fiyat, eksik ağırlık, eksik ürün, düşüş sınırı, +%15 kenarı.
 - `OrderReadyTest` – 9 test: durum, satırlar, ağırlık, arama ve tik kuralı, kaydedilenler, arama kuralları.
 
-## 5. Henüz yok
-Panel *Hazır*ı hâlâ tarayıcıda çalıştırıyor; sıradaki adımda bu API'yi çağıracak. Arama kurallı iptal (US-12) ve bölünen siparişler (US-46) arkasından gelecek.
+## 5. Panel bu API'yi kullanıyor
+Sunucu modunda sipariş penceresi bu API'yi çağırır. *Müşteriyi ara* önce sonucu sorar (*Ulaşıldı, onay verdi* / *Cevap yok*) ve kaydeder; *Hazır* aynı kuralları hemen tarayıcıda kontrol eder, sonra toplanan satırları, ağırlıkları, poşetleri ve tiki sunucuya gönderir. Sunucunun reddi pencerede kırmızı görünür. HT-10483 ile denendi (kahve toplandı, 2 sütten 1'i): aramasız engellendi → arama *ulaşıldı* → tik → *Hazır* 7,43 € = 5,99 + 1,19 + 0,25; veritabanı: süt `PARTIAL` `APPROVED`, onaylayan Lukas Hartmann, arama `MISSING_ITEM REACHED AGREED_REMOVAL`. Sırada: arama kurallı iptal (US-12) ve bölünen siparişler (US-46).

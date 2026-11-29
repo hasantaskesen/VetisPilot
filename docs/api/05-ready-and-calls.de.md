@@ -43,5 +43,5 @@ In der Datenbank: Croissant `REMOVED`, Entscheidung `APPROVED`, 0,00 €; Banane
 - `AmountProtectionTest` – 7 Tests mit den Zahlen der Tabelle in der Doku (7,00 € → max. 8,05 €, Zustimmung unter 5,95 €), 15 kg Bananen, Preis nach Gewicht, fehlendes Gewicht, fehlendes Produkt, Minus-Grenze, Rand bei +15 %.
 - `OrderReadyTest` – 9 Tests: Status, Zeilen, Gewicht, Anruf- und Haken-Regel, was gespeichert wird, Anrufregeln.
 
-## 5. Noch nicht
-Das Panel führt *Fertig* noch im Browser aus; als Nächstes ruft es diese API auf. Stornierung mit den Anrufregeln (US-12) und geteilte Bestellungen (US-46) folgen.
+## 5. Das Panel nutzt diese API
+Im Server-Modus ruft das Bestellfenster diese API auf. *Kunden anrufen* fragt zuerst nach dem Ergebnis (*Erreicht, einverstanden* / *Nicht erreicht*) und speichert es; *Fertig* prüft dieselben Regeln sofort im Browser und sendet dann kommissionierte Zeilen, Gewichte, Tüten und den Haken an den Server. Eine Ablehnung des Servers erscheint rot im Fenster. Ausprobiert mit HT-10483 (Kaffee kommissioniert, 1 von 2 Milch): ohne Anruf gesperrt → Anruf *erreicht* → Haken → *Fertig* 7,43 € = 5,99 + 1,19 + 0,25; Datenbank: Milch `PARTIAL` `APPROVED`, bestätigt von Lukas Hartmann, Anruf `MISSING_ITEM REACHED AGREED_REMOVAL`. Noch offen: Stornierung mit den Anrufregeln (US-12) und geteilte Bestellungen (US-46).

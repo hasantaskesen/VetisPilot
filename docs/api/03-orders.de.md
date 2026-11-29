@@ -46,7 +46,7 @@ Im Server-Modus ([API 01 §6](01-login.de.md)) zeigen die Bestellbildschirme die
 - Nach der Anmeldung lädt das Panel alle Bestellungen und fragt danach alle **5 Sekunden**. Eine neue offene Bestellung – z. B. mit [`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) gesendet – spielt den Ton des Kanals und zeigt das Banner *Neue Bestellung · GK Market*.
 - Die Zeiten sind echt (Berliner Zeit); die Wartestufen (*wartet, verspätet, stark verspätet*) zählen ab dem echten Eingang.
 - **Annehmen** ruft `POST /orders/{id}/start` auf; die Zeile wechselt erst nach der Zustimmung des Servers zu *In Kommissionierung*. War eine Kollegin schneller, sagt das Panel es und lädt neu.
-- Das Bestellfenster zeigt die Kundennotiz. Kommissionieren, *Fertig* und *Stornieren* laufen noch nur im Browser, bis ihr API-Teil existiert; ein Hinweis im Fenster sagt das.
+- Das Bestellfenster zeigt die Kundennotiz. Anrufe und *Fertig* werden ebenfalls gespeichert ([API 05](05-ready-and-calls.de.md)); nur *Stornieren* läuft noch im Browser, ein Hinweis im Fenster sagt das.
 
 Im Browser ausprobiert: Nadia angemeldet → 6 offene HTGO-Bestellungen inkl. HT-10501 aus PowerShell → GK-55140 gesendet, während das Panel offen war → Banner innerhalb von 5 Sekunden → *Annehmen* → Datenbank: `PICKING`, Verlauf *Nadia Brenner*.
 

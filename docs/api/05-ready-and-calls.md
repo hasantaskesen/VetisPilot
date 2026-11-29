@@ -43,5 +43,5 @@ In the database: croissant `REMOVED`, decision `APPROVED`, 0.00 €; bananas `PI
 - `AmountProtectionTest` – 7 tests with the numbers of the docs table (7.00 € → max 8.05 €, approval below 5.95 €), 15 kg bananas, weighed price, missing weight, missing product, drop limit, +15 % edge.
 - `OrderReadyTest` – 9 tests: status, lines, weight, call and tick rule, what is saved, call rules.
 
-## 5. Not yet
-The panel still runs *Ready* in the browser; it will call this API next. Cancellation with the call rules (US-12) and split orders (US-46) follow.
+## 5. The panel uses this API
+In server mode the order window calls this API. *Call customer* first asks for the result (*Reached, agreed* / *No answer*) and logs it; *Ready* checks the same rules at once in the browser and then sends the picked lines, weights, bags and the tick to the server. A refusal of the server is shown in red in the window. Tried with HT-10483 (coffee picked, 1 of 2 milks): blocked without a call → call *reached* → tick → *Ready* 7.43 € = 5.99 + 1.19 + 0.25; database: milk `PARTIAL` `APPROVED`, approved by Lukas Hartmann, call `MISSING_ITEM REACHED AGREED_REMOVAL`. Still to come: cancellation with the call rules (US-12) and split orders (US-46).

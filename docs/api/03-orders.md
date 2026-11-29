@@ -46,7 +46,7 @@ In server mode ([API 01 §6](01-login.md)) the order screens show the **real ord
 - After the login the panel loads all orders, then asks every **5 seconds**. A new waiting order – e.g. one sent with [`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) – rings the channel's sound and shows the banner *New order · GK Market*.
 - Times are real (Berlin time); the waiting levels (*waiting, late, very late*) count from the real arrival.
 - **Accept** calls `POST /orders/{id}/start`; the row moves to *Picking* only after the server said yes. If a colleague was faster, the panel says so and reloads.
-- The order window shows the customer note. Picking, *Ready* and *Cancel* still run only in the browser until their API part exists; a hint in the window says so.
+- The order window shows the customer note. Calls and *Ready* are saved too ([API 05](05-ready-and-calls.md)); only *Cancel* still runs in the browser, a hint in the window says so.
 
 Tried in the browser: Nadia logged in → 6 waiting HTGO orders incl. HT-10501 sent from PowerShell → GK-55140 sent while the panel was open → banner within 5 seconds → *Accept* → database: `PICKING`, history *Nadia Brenner*.
 
