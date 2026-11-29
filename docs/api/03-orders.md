@@ -40,5 +40,15 @@ All endpoints need the login token; the branch comes from the token, an order of
 - `OrderControllerTest` – 4 tests: login needed, JSON of the list, 409, 404.
 - Tried on PostgreSQL: HTGO list (3 pending, oldest first), details of HT-10481 with three lines, start picking → *Picking by Nadia Brenner* in the history, second start → 409, GK numbers, unknown tab → 400.
 
-## 5. Next parts
-Receiving a signed order from a channel (US-05, HMAC), *Ready* with amount protection and bags (US-10, US-44, US-45), cancellation with the call rules (US-12), split orders (US-46), and the panel's order screens using this API.
+## 5. The panel uses this API
+In server mode ([API 01 §6](01-login.md)) the order screens show the **real orders** of the branch instead of the sample orders:
+
+- After the login the panel loads all orders, then asks every **5 seconds**. A new waiting order – e.g. one sent with [`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) – rings the channel's sound and shows the banner *New order · GK Market*.
+- Times are real (Berlin time); the waiting levels (*waiting, late, very late*) count from the real arrival.
+- **Accept** calls `POST /orders/{id}/start`; the row moves to *Picking* only after the server said yes. If a colleague was faster, the panel says so and reloads.
+- The order window shows the customer note. Picking, *Ready* and *Cancel* still run only in the browser until their API part exists; a hint in the window says so.
+
+Tried in the browser: Nadia logged in → 6 waiting HTGO orders incl. HT-10501 sent from PowerShell → GK-55140 sent while the panel was open → banner within 5 seconds → *Accept* → database: `PICKING`, history *Nadia Brenner*.
+
+## 6. Next parts
+Signed orders from the channels are done ([API 04](04-channel-orders.md)). Still to come: *Ready* with amount protection and bags (US-10, US-44, US-45), cancellation with the call rules (US-12) and split orders (US-46) – then the panel saves every step on the server.

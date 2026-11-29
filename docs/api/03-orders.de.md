@@ -40,5 +40,15 @@ Alle Endpunkte brauchen das Anmelde-Token; die Filiale kommt aus dem Token, eine
 - `OrderControllerTest` – 4 Tests: Anmeldung nötig, JSON der Liste, 409, 404.
 - Mit PostgreSQL ausprobiert: HTGO-Liste (3 offen, älteste zuerst), Details von HT-10481 mit drei Zeilen, Start → *In Kommissionierung von Nadia Brenner* im Verlauf, zweiter Start → 409, GK-Zahlen, unbekannter Tab → 400.
 
-## 5. Nächste Teile
-Signierte Bestellung vom Kanal empfangen (US-05, HMAC), *Fertig* mit Betragsschutz und Tüten (US-10, US-44, US-45), Stornierung mit den Anrufregeln (US-12), geteilte Bestellungen (US-46) und die Bestellbildschirme des Panels über diese API.
+## 5. Das Panel nutzt diese API
+Im Server-Modus ([API 01 §6](01-login.de.md)) zeigen die Bestellbildschirme die **echten Bestellungen** der Filiale statt der Beispielbestellungen:
+
+- Nach der Anmeldung lädt das Panel alle Bestellungen und fragt danach alle **5 Sekunden**. Eine neue offene Bestellung – z. B. mit [`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) gesendet – spielt den Ton des Kanals und zeigt das Banner *Neue Bestellung · GK Market*.
+- Die Zeiten sind echt (Berliner Zeit); die Wartestufen (*wartet, verspätet, stark verspätet*) zählen ab dem echten Eingang.
+- **Annehmen** ruft `POST /orders/{id}/start` auf; die Zeile wechselt erst nach der Zustimmung des Servers zu *In Kommissionierung*. War eine Kollegin schneller, sagt das Panel es und lädt neu.
+- Das Bestellfenster zeigt die Kundennotiz. Kommissionieren, *Fertig* und *Stornieren* laufen noch nur im Browser, bis ihr API-Teil existiert; ein Hinweis im Fenster sagt das.
+
+Im Browser ausprobiert: Nadia angemeldet → 6 offene HTGO-Bestellungen inkl. HT-10501 aus PowerShell → GK-55140 gesendet, während das Panel offen war → Banner innerhalb von 5 Sekunden → *Annehmen* → Datenbank: `PICKING`, Verlauf *Nadia Brenner*.
+
+## 6. Nächste Teile
+Signierte Bestellungen von den Kanälen sind fertig ([API 04](04-channel-orders.de.md)). Noch offen: *Fertig* mit Betragsschutz und Tüten (US-10, US-44, US-45), Stornierung mit den Anrufregeln (US-12) und geteilte Bestellungen (US-46) – dann speichert das Panel jeden Schritt auf dem Server.

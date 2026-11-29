@@ -59,7 +59,8 @@ public class OrderService {
     public OrderViews.Detail detail(long branchId, long orderId) {
         OrderRepository.Head h = repo.head(branchId, orderId).orElseThrow(() -> notFound(orderId));
         return new OrderViews.Detail(h.id(), h.orderNo(), h.splitPart(), h.channel(), h.status(), h.receivedAt(),
-                h.customerNote(), h.total(), h.finalAmount(), h.bagCount(), repo.lines(orderId), repo.history(orderId));
+                h.customerNote(), h.total(), h.finalAmount(), h.bagCount(), h.cancelReason(),
+                repo.lines(orderId), repo.history(orderId));
     }
 
     /** US-09: PENDING → PICKING. Who and when go into the status history and the audit log. */

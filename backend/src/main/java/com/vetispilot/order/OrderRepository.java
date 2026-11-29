@@ -22,7 +22,8 @@ public class OrderRepository {
                       Instant receivedAt, int itemCount, BigDecimal total) { }
 
     public record Head(long id, String orderNo, Integer splitPart, String channel, String status, Instant receivedAt,
-                       String customerNote, BigDecimal total, BigDecimal finalAmount, Integer bagCount) { }
+                       String customerNote, BigDecimal total, BigDecimal finalAmount, Integer bagCount,
+                       String cancelReason) { }
 
     private static final String LIST_SQL = """
             SELECT o.id, o.external_order_no, o.split_part, ch.code AS channel, o.status, o.received_at, o.total_amount,
@@ -65,14 +66,14 @@ public class OrderRepository {
     public Optional<Head> head(long branchId, long orderId) {
         return jdbc.query("""
                 SELECT o.id, o.external_order_no, o.split_part, ch.code AS channel, o.status, o.received_at,
-                       o.customer_note, o.total_amount, o.final_amount, o.bag_count
+                       o.customer_note, o.total_amount, o.final_amount, o.bag_count, o.cancel_reason
                   FROM orders o JOIN channels ch ON ch.id = o.channel_id
                  WHERE o.id = :id AND o.branch_id = :branch
                 """, Map.of("id", orderId, "branch", branchId),
                 (rs, i) -> new Head(rs.getLong("id"), rs.getString("external_order_no"), rs.getObject("split_part", Integer.class),
                         rs.getString("channel"), rs.getString("status"), instant(rs, "received_at"),
                         rs.getString("customer_note"), rs.getBigDecimal("total_amount"), rs.getBigDecimal("final_amount"),
-                        rs.getObject("bag_count", Integer.class)))
+                        rs.getObject("bag_count", Integer.class), rs.getString("cancel_reason")))
                 .stream().findFirst();
     }
 

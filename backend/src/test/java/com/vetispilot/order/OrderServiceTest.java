@@ -35,7 +35,7 @@ class OrderServiceTest {
     }
 
     private static OrderRepository.Head head(long id, String status) {
-        return new OrderRepository.Head(id, "HT-" + id, null, "HTGO", status, NOW, null, new BigDecimal("9.55"), null, null);
+        return new OrderRepository.Head(id, "HT-" + id, null, "HTGO", status, NOW, null, new BigDecimal("9.55"), null, null, null);
     }
 
     @Test

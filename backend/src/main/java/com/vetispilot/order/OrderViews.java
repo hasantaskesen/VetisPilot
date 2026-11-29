@@ -24,6 +24,6 @@ public final class OrderViews {
     public record HistoryEntry(String from, String to, String source, String userName, Instant at, String note) { }
 
     public record Detail(long id, String orderNo, Integer splitPart, String channel, String status, Instant receivedAt,
-                         String customerNote, BigDecimal total, BigDecimal finalAmount, Integer bagCount,
+                         String customerNote, BigDecimal total, BigDecimal finalAmount, Integer bagCount, String cancelReason,
                          List<Line> items, List<HistoryEntry> history) { }
 }

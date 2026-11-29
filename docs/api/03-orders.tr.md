@@ -40,5 +40,15 @@ Bütün uç noktalar giriş token'ı ister; şube token'dan gelir, başka şuben
 - `OrderControllerTest` – 4 test: giriş gerekli, liste JSON'u, 409, 404.
 - PostgreSQL'de denendi: HTGO listesi (3 bekleyen, en eski önce), HT-10481'in üç satırlı detayı, başlat → geçmişte *Nadia Brenner toplamaya başladı*, ikinci başlatma → 409, GK sayıları, bilinmeyen sekme → 400.
 
-## 5. Sonraki bölümler
-Kanaldan imzalı sipariş almak (US-05, HMAC), tutar korumalı ve poşetli *Hazır* (US-10, US-44, US-45), arama kurallarıyla iptal (US-12), bölünen siparişler (US-46) ve panelin sipariş ekranlarının bu API'yi kullanması.
+## 5. Panel bu API'yi kullanıyor
+Sunucu modunda ([API 01 §6](01-login.tr.md)) sipariş ekranları örnek siparişler yerine şubenin **gerçek siparişlerini** gösterir:
+
+- Girişten sonra panel bütün siparişleri yükler, sonra her **5 saniyede** bir sorar. Yeni bekleyen bir sipariş – ör. [`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) ile gönderilen – kanalın sesini çalar ve *Yeni sipariş var · GK Market* bandını gösterir.
+- Saatler gerçek (Berlin saati); bekleme seviyeleri (*bekliyor, gecikmede, çok gecikmiş*) gerçek geliş anından sayılır.
+- **Kabul et** `POST /orders/{id}/start` çağırır; satır ancak sunucu onay verince *Toplanıyor*a geçer. Bir çalışma arkadaşı daha hızlıysa panel bunu söyler ve yeniden yükler.
+- Sipariş penceresi müşteri notunu gösterir. Toplama, *Hazır* ve *İptal* kendi API bölümleri gelene kadar sadece tarayıcıda çalışır; pencerede bunu söyleyen bir not var.
+
+Tarayıcıda denendi: Nadia giriş yaptı → PowerShell'den gönderilen HT-10501 dahil 6 bekleyen HTGO siparişi → panel açıkken GK-55140 gönderildi → 5 saniye içinde bant → *Kabul et* → veritabanı: `PICKING`, geçmişte *Nadia Brenner*.
+
+## 6. Sonraki bölümler
+Kanallardan imzalı sipariş alma tamam ([API 04](04-channel-orders.tr.md)). Sırada: tutar korumalı ve poşetli *Hazır* (US-10, US-44, US-45), arama kurallarıyla iptal (US-12) ve bölünen siparişler (US-46) – sonra panel her adımı sunucuya kaydeder.
