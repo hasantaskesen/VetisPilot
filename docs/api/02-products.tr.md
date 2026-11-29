@@ -47,3 +47,10 @@ Arama önce metni Java'da küçük harfe çeviriyordu. Türkçe ayarlı bir bilg
 - `ProductServiceTest` – 7 test: satışta / kapalı / stok yok, `daysLeft`, stok yokken açmayı reddetme, bilinmeyen kanal ve ürün, denetim kaydı satırı.
 - `ProductControllerTest` – 6 test: giriş gerekli, şube token'dan, şubesiz hesapta 403, 409, 400.
 - PostgreSQL'de elle denendi: liste (16 ürün), arama, kategori filtresi, GK'da kolayı kapatıp açma, denetim kaydı satırları.
+
+## 6. Panel bu API'yi kullanıyor
+Sunucu modunda ([API 01 §6](01-login.tr.md)) panel, girişten hemen sonra ve *Ürün listesi* ya da *Satışa aç / kapat* ekranı her açıldığında `GET /products`'ı yükler. Satırlar panelin kendi ürün tablosuna kopyalanır; böylece siparişler, indirimler ve raporlar gerçek fiyat, stok, hacim ve son tüketim tarihleriyle çalışmaya devam eder. Başlığın yanındaki yeşil *veritabanından* etiketi bunu gösterir.
+
+Satış düğmesi `PATCH /products/{sku}/sale` gönderir ve ekranda **ancak sunucu onay verdikten sonra** değişir; sunucuya ulaşılamazsa düğme olduğu gibi kalır ve değişikliğin kaydedilmediği yazar. Süresi dolan token kullanıcıyı çıkış yaptırır. Demo modunda (GitHub Pages) düğmeler eskisi gibi sadece tarayıcıda çalışır.
+
+Tarayıcıda denendi: GK'da kolayı kapat → `product_channel_status`'ta satır (*değiştiren: Nadia Brenner*) ve denetim kaydında `PRODUCT_SALE_CLOSED` → sayfa yenilendikten sonra hâlâ kapalı → tekrar açıldı.

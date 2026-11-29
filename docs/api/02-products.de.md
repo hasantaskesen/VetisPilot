@@ -47,3 +47,10 @@ Die Suche hat den Text zuerst in Java kleingeschrieben. Auf einem Computer mit t
 - `ProductServiceTest` – 7 Tests: im Verkauf / geschlossen / kein Bestand, `daysLeft`, Ablehnung ohne Bestand, unbekannter Kanal und unbekanntes Produkt, Audit-Zeile.
 - `ProductControllerTest` – 6 Tests: Anmeldung nötig, Filiale aus dem Token, 403 ohne Filiale, 409, 400.
 - Von Hand mit PostgreSQL ausprobiert: Liste (16 Produkte), Suche, Kategoriefilter, Cola bei GK schließen und öffnen, Audit-Zeilen.
+
+## 6. Das Panel nutzt diese API
+Im Server-Modus ([API 01 §6](01-login.de.md)) lädt das Panel `GET /products` direkt nach der Anmeldung und jedes Mal, wenn *Produktliste* oder *Verkauf öffnen / schließen* geöffnet wird. Die Zeilen werden in die Produkttabelle des Panels übernommen – Bestellungen, Rabatte und Berichte arbeiten also mit echten Preisen, Beständen, Volumen und MHD. Ein grünes Schild *aus der Datenbank* neben dem Titel zeigt das.
+
+Ein Verkaufsschalter sendet `PATCH /products/{sku}/sale` und ändert sich auf dem Bildschirm **erst, wenn der Server zugestimmt hat**; ist der Server nicht erreichbar, bleibt der Schalter, wie er war, und eine Meldung sagt, dass nichts gespeichert wurde. Ein abgelaufenes Token meldet ab. Im Demo-Modus (GitHub Pages) wirken die Schalter wie bisher nur im Browser.
+
+Im Browser ausprobiert: Cola bei GK schließen → Zeile in `product_channel_status` (*geändert von Nadia Brenner*) und `PRODUCT_SALE_CLOSED` im Audit-Log → nach dem Neuladen der Seite weiter geschlossen → wieder geöffnet.

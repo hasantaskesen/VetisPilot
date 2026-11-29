@@ -47,3 +47,10 @@ The search first lower-cased the text in Java. On a computer set to Turkish, Jav
 - `ProductServiceTest` – 7 tests: on sale / closed / no stock, `daysLeft`, out-of-stock refusal, unknown channel and product, audit row.
 - `ProductControllerTest` – 6 tests: login needed, branch from the token, 403 without a branch, 409, 400.
 - Tried by hand on PostgreSQL: list (16 products), search, category filter, close and open cola in GK, audit rows.
+
+## 6. The panel uses this API
+In server mode ([API 01 §6](01-login.md)) the panel loads `GET /products` right after the login and again each time the *Product list* or *Sale open / close* screen is opened. The rows are copied into the panel's own product table, so orders, discounts and reports keep working with the real prices, stock, volumes and best-before dates. A green label *from the database* next to the title shows it.
+
+A sale switch sends `PATCH /products/{sku}/sale` and changes on the screen **only after the server said yes**; if the server cannot be reached, the switch stays as it was and a message says the change was not saved. An expired token logs the user out. In demo mode (GitHub Pages) the switches work only in the browser, as before.
+
+Tried in the browser: close cola in GK → row in `product_channel_status` (*updated by Nadia Brenner*) and `PRODUCT_SALE_CLOSED` in the audit log → still closed after reloading the page → opened again.

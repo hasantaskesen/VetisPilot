@@ -112,6 +112,7 @@ body.dark .tour{background:var(--surf);color:var(--txt)} body.dark .tour p{color
 .disc-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px;margin:1px 2px 1px 0;white-space:nowrap;color:#fff} .disc-tag.htgo{background:var(--htgo)} .disc-tag.gk{background:var(--gk)}
 .in-disc{font-style:normal;font-size:12px;font-weight:800;color:#6D28D9;background:#EDE9FE;border-radius:999px;padding:3px 9px;white-space:nowrap} .pick.busy{opacity:.7;cursor:not-allowed} .busy-note{color:#92400E;font-weight:600} .disc-preview.empty{background:#FEF2F2;border-color:#FECACA;color:#991B1B} .btn[disabled]{opacity:.45;cursor:not-allowed}
 body.dark .in-disc{background:#2E1065;color:#DDD6FE} body.dark .busy-note{color:#FCD34D} body.dark .disc-preview.empty{background:#3B0D0D;border-color:#7F1D1D;color:#FCA5A5}
+.src-badge{display:inline-block;margin-left:10px;vertical-align:middle;font-size:12px;font-weight:700;letter-spacing:0;color:#15803D;background:#DCFCE7;border-radius:999px;padding:3px 10px} body.dark .src-badge{background:#052e1a;color:#4ADE80}
 .api-mode{margin:10px 0 0;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted)} .api-mode.on{color:#15803D} body.dark .api-mode.on{color:#4ADE80}
 .old-price{color:var(--muted);font-weight:500} .sel-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px} .sel-bar .chip-btn{padding:6px 12px;font-size:13px} .pick small .stk{font-weight:700;color:inherit}
 @media (max-width:760px){.disc-grid{grid-template-columns:1fr}}
@@ -770,7 +771,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   // ======================= Texts in three languages =======================
   var T = {
     tr: {locale:"tr-TR", branch:"Lindenkorb Süpermarket", role:"Şube çalışanı", roleStaffM:"Şube çalışanı", logout:"Çıkış yap", login:"Giriş yap",
-      loginTitle:"Giriş", apiOnline:"🟢 Sunucuya bağlı – giriş gerçek veritabanından", apiDemo:"⚪ Demo modu – örnek hesaplarla", apiChecking:"Sunucu kontrol ediliyor…", loginLocked:"Çok fazla hatalı deneme. Hesap 15 dakika kilitlendi.", marketSub:"Süpermarket · Berlin-Spandau", updateApp:"Uygulamayı güncelle", updating:"Kontrol ediliyor…", upToDate:"Uygulamanız güncel (v1.0.1)", email:"E-posta", password:"Şifre", rememberMe:"Beni hatırla", availableOn:"UYGULAMA ŞU CİHAZLARDA", storeSoon:"Prototip: mağaza bağlantısı henüz yok.", demoAccounts:"DEMO HESABI SEÇ", roleManager:"Şube müdürü", loginEmpty:"E-posta ve şifreyi gir.", loginWrong:"E-posta veya şifre hatalı.", welcome:"Hoş geldin, {name}!", home:"Ana Sayfa", orders:"Siparişler",
+      loginTitle:"Giriş", fromServer:"veritabanından", productsLoaded:"Ürünler sunucudan yüklendi", sessionExpired:"Oturum süresi doldu, lütfen tekrar giriş yap.", serverError:"Sunucuya ulaşılamadı, değişiklik kaydedilmedi.", noStockOpen:"Stoğu olmayan ürün satışa açılamaz.", apiOnline:"🟢 Sunucuya bağlı – giriş gerçek veritabanından", apiDemo:"⚪ Demo modu – örnek hesaplarla", apiChecking:"Sunucu kontrol ediliyor…", loginLocked:"Çok fazla hatalı deneme. Hesap 15 dakika kilitlendi.", marketSub:"Süpermarket · Berlin-Spandau", updateApp:"Uygulamayı güncelle", updating:"Kontrol ediliyor…", upToDate:"Uygulamanız güncel (v1.0.1)", email:"E-posta", password:"Şifre", rememberMe:"Beni hatırla", availableOn:"UYGULAMA ŞU CİHAZLARDA", storeSoon:"Prototip: mağaza bağlantısı henüz yok.", demoAccounts:"DEMO HESABI SEÇ", roleManager:"Şube müdürü", loginEmpty:"E-posta ve şifreyi gir.", loginWrong:"E-posta veya şifre hatalı.", welcome:"Hoş geldin, {name}!", home:"Ana Sayfa", orders:"Siparişler",
       management:"YÖNETİM", productList:"Ürün Listesi", returns:"İadeler", reports:"Raporlar",
       salesReportHtgo:"HTGO Market Satış Raporu", salesReportGk:"GK Market Satış Raporu",
       activeOrders:"Aktif Siparişler", pendingReturns:"Bekleyen İadeler", daily:"GÜNLÜK",
@@ -846,7 +847,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       discRules:"Kurallar: en fazla %70 · fiyat 0,01 €'nun altına inmez · bir ürüne aynı anda tek indirim (zaten indirimde olan ürün yeni indirime alınmaz) · verilmiş siparişler o anki fiyatla kalır.", tourNext:"İleri", tourBack:"Geri", tourSkip:"Turu atla", tourDone:"Başla", tourRestart:"Demo turunu göster", tourT1:"VetisPilot'a hoş geldin! 👋", tourX1:"Bu prototip, iki teslimat kanalından (HTGO Market ve GK Market) gelen siparişleri tek panelde yönetir. Bu kısa tur 1 dakika sürer.", tourT2:"Ana sayfa", tourX2:"Her kanalın aktif siparişleri, bekleyen iadeleri ve müşteri puanı burada. Altında bugünün rakamları var; kutulara basınca satış raporu açılır.", tourT3:"Siparişler ve toplama", tourX3:"☰ menüden Siparişler'e gir. Bekliyor sekmesinde ✓ Kabul et ile siparişi al; toplarken − / + ile say, tartılı ürünlere ağırlık gir. Tutar koruması yanlış girişleri engeller.", tourT4:"Yeni sipariş bildirimi", tourX4:"Birkaç saniye içinde yeni siparişler gelecek: her kanalın kendi sesi ve renginde bir bildirim çıkar.", tourT5:"İadeler", tourX5:"İadeler'de nedenleri gör ve onayla. Kurye ürünleri getirince İade Teslim Alma'da ürünleri işaretle ve QR kod oluştur; kurye okutunca para iadesi yapılır.", tourT6:"Dil ve görünüm", tourX6:"Sağ üstten gündüz / gece modunu, profilden dili (EN / DE / TR) değiştirebilirsin. İyi gezinmeler!", nightMode:"Gece modu", dayMode:"Gündüz modu", tripToCustomer:"Kurye {c} teslimat adresine gidiyor", tripCourierAtStore:"Kurye {c} siparişi teslim almak için mağazada", tripCourierComing:"Kurye {c} siparişi almak için mağazaya geliyor · ≈{m} dk", tripReturnToStore:"İade {id}: kurye {c} iadeyi mağazaya getiriyor", tripReturnAtStore:"İade {id}: kurye mağazada, QR okutulmayı bekliyor", tripReturnDone:"İade {id}: mağaza teslim aldı", kpiShowList:"Listeyi gör", explainCancel:"Sipariş müşteriye ulaşmadan iptal edildi; karttan para çekilmez.", explainReturn:"Sipariş teslim edildi, müşteri sonra bazı ürünleri geri gönderdi; o ürünlerin parası iade edilir. İptal ve iade farklı siparişlerdir, sayıları birbirinden bağımsızdır.", kpiHideList:"Listeyi gizle", detailOrders:"Bugünün siparişleri", detailRevenue:"Ciroyu oluşturan siparişler (iptaller hariç)", detailCancelled:"Bugün iptal edilen siparişler", detailReturns:"İadeler", kpiListHint:"Bir satıra basınca siparişin detayı açılır.", ordersWord:"sipariş", partsShort:"kısım", splitTag:"Otomatik bölünmüş sipariş · {p}. kısım", volLine:"Hacim: {v} L / {max} L (kurye taşıma kapasitesi)", splitNote:"Bu sipariş kurye kapasitesini ({max} L) aştığı için otomatik olarak {n} kısma bölündü. Her kısım ayrı toplanır ve ayrı kuryeyle gider.", outOf5:"5 üzerinden", ratingDist:"Puan dağılımı", criteria:"Kriterlere göre", crit_service:"Servis", crit_taste:"Lezzet", crit_delivery:"Teslimat",
       recentReviews:"Son değerlendirmeler", todayWord:"bugün", yesterday:"dün", daysAgo:"{n} gün önce", reviewsNote:"Müşteriler siparişleri teslim edildikten sonra kanal uygulamasında 1–5 yıldız verir (servis, lezzet, teslimat). Panel değerlendirmeleri sadece gösterir."},
     de: {locale:"de-DE", branch:"Lindenkorb Supermarkt", role:"Filialmitarbeiterin", roleStaffM:"Filialmitarbeiter", logout:"Abmelden", login:"Anmelden",
-      loginTitle:"Anmelden", apiOnline:"🟢 Mit dem Server verbunden – Anmeldung über die echte Datenbank", apiDemo:"⚪ Demo-Modus – mit Beispielkonten", apiChecking:"Server wird geprüft …", loginLocked:"Zu viele Fehlversuche. Das Konto ist für 15 Minuten gesperrt.", marketSub:"Supermarkt · Berlin-Spandau", updateApp:"App aktualisieren", updating:"Wird geprüft …", upToDate:"Ihre App ist aktuell (v1.0.1)", email:"E-Mail", password:"Passwort", rememberMe:"Angemeldet bleiben", availableOn:"APP VERFÜGBAR FÜR", storeSoon:"Prototyp: Store-Link noch nicht verfügbar.", demoAccounts:"DEMO-KONTO WÄHLEN", roleManager:"Filialleiter", loginEmpty:"Bitte E-Mail und Passwort eingeben.", loginWrong:"E-Mail oder Passwort ist falsch.", welcome:"Willkommen, {name}!", home:"Startseite", orders:"Bestellungen",
+      loginTitle:"Anmelden", fromServer:"aus der Datenbank", productsLoaded:"Produkte vom Server geladen", sessionExpired:"Sitzung abgelaufen, bitte erneut anmelden.", serverError:"Server nicht erreichbar, die Änderung wurde nicht gespeichert.", noStockOpen:"Ein Produkt ohne Bestand kann nicht in den Verkauf.", apiOnline:"🟢 Mit dem Server verbunden – Anmeldung über die echte Datenbank", apiDemo:"⚪ Demo-Modus – mit Beispielkonten", apiChecking:"Server wird geprüft …", loginLocked:"Zu viele Fehlversuche. Das Konto ist für 15 Minuten gesperrt.", marketSub:"Supermarkt · Berlin-Spandau", updateApp:"App aktualisieren", updating:"Wird geprüft …", upToDate:"Ihre App ist aktuell (v1.0.1)", email:"E-Mail", password:"Passwort", rememberMe:"Angemeldet bleiben", availableOn:"APP VERFÜGBAR FÜR", storeSoon:"Prototyp: Store-Link noch nicht verfügbar.", demoAccounts:"DEMO-KONTO WÄHLEN", roleManager:"Filialleiter", loginEmpty:"Bitte E-Mail und Passwort eingeben.", loginWrong:"E-Mail oder Passwort ist falsch.", welcome:"Willkommen, {name}!", home:"Startseite", orders:"Bestellungen",
       management:"VERWALTUNG", productList:"Produktliste", returns:"Retouren", reports:"Berichte",
       salesReportHtgo:"HTGO Market Umsatzbericht", salesReportGk:"GK Market Umsatzbericht",
       activeOrders:"Aktive Bestellungen", pendingReturns:"Offene Retouren", daily:"HEUTE",
@@ -923,7 +924,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       discRules:"Regeln: höchstens 70 % · Preis nie unter 0,01 € · pro Produkt nur ein Rabatt gleichzeitig (ein Produkt im Rabatt kommt nicht in einen neuen) · erteilte Bestellungen behalten den damaligen Preis.", tourNext:"Weiter", tourBack:"Zurück", tourSkip:"Tour überspringen", tourDone:"Los geht's", tourRestart:"Demo-Tour anzeigen", tourT1:"Willkommen bei VetisPilot! 👋", tourX1:"Dieser Prototyp verwaltet Bestellungen aus zwei Lieferkanälen (HTGO Market und GK Market) in einem Panel. Die kurze Tour dauert 1 Minute.", tourT2:"Startseite", tourX2:"Hier stehen die aktiven Bestellungen, offenen Retouren und die Kundenbewertung jedes Kanals. Darunter die Zahlen von heute; ein Tipp auf die Kästen öffnet den Verkaufsbericht.", tourT3:"Bestellungen und Kommissionierung", tourX3:"Über das ☰-Menü zu den Bestellungen. Im Reiter Offen mit ✓ Annehmen übernehmen; beim Kommissionieren mit − / + zählen und bei gewogenen Produkten das Gewicht eingeben. Der Betragsschutz verhindert Fehleingaben.", tourT4:"Hinweis bei neuer Bestellung", tourX4:"In wenigen Sekunden kommen neue Bestellungen: mit eigenem Ton und Banner in der Farbe des Kanals.", tourT5:"Retouren", tourX5:"Unter Retouren die Gründe sehen und genehmigen. Bringt der Kurier die Produkte, in der Retourenannahme abhaken und den QR-Code erstellen; nach dem Scan wird erstattet.", tourT6:"Sprache und Darstellung", tourX6:"Oben rechts wechselst du Tag- und Nachtmodus, im Profil die Sprache (EN / DE / TR). Viel Spaß!", nightMode:"Nachtmodus", dayMode:"Tagmodus", tripToCustomer:"Kurier {c} ist unterwegs zur Lieferadresse", tripCourierAtStore:"Kurier {c} ist in der Filiale, um die Bestellung abzuholen", tripCourierComing:"Kurier {c} ist auf dem Weg zur Filiale · ≈{m} Min.", tripReturnToStore:"Retoure {id}: Kurier {c} bringt die Retoure zur Filiale", tripReturnAtStore:"Retoure {id}: Kurier in der Filiale, wartet auf QR-Scan", tripReturnDone:"Retoure {id}: von der Filiale angenommen", kpiShowList:"Liste anzeigen", explainCancel:"Die Bestellung wurde vor der Lieferung storniert; von der Karte wird nichts abgebucht.", explainReturn:"Die Bestellung wurde geliefert und der Kunde hat danach einige Produkte zurückgeschickt; dieser Betrag wird erstattet. Stornos und Retouren betreffen verschiedene Bestellungen, ihre Zahlen hängen nicht zusammen.", kpiHideList:"Liste ausblenden", detailOrders:"Bestellungen von heute", detailRevenue:"Bestellungen im Umsatz (ohne Stornos)", detailCancelled:"Heute stornierte Bestellungen", detailReturns:"Retouren", kpiListHint:"Tippe auf eine Zeile, um die Bestellung zu öffnen.", ordersWord:"Bestellungen", partsShort:"Teile", splitTag:"Automatisch geteilte Bestellung · Teil {p}", volLine:"Volumen: {v} L / {max} L (Tragekapazität des Kuriers)", splitNote:"Diese Bestellung war größer als die Kurierkapazität ({max} L) und wurde automatisch in {n} Teile geteilt. Jeder Teil wird separat kommissioniert und von einem eigenen Kurier geliefert.", outOf5:"von 5", ratingDist:"Verteilung der Sterne", criteria:"Nach Kriterien", crit_service:"Service", crit_taste:"Geschmack", crit_delivery:"Lieferung",
       recentReviews:"Neueste Bewertungen", todayWord:"heute", yesterday:"gestern", daysAgo:"vor {n} Tagen", reviewsNote:"Kunden vergeben nach der Lieferung in der Kanal-App 1–5 Sterne (Service, Geschmack, Lieferung). Das Panel zeigt die Bewertungen nur an."},
     en: {locale:"en-IE", branch:"Lindenkorb Supermarket", role:"Branch employee", roleStaffM:"Branch employee", logout:"Log out", login:"Log in",
-      loginTitle:"Log in", apiOnline:"🟢 Connected to the server – login uses the real database", apiDemo:"⚪ Demo mode – sample accounts", apiChecking:"Checking the server…", loginLocked:"Too many failed attempts. The account is locked for 15 minutes.", marketSub:"Supermarket · Berlin-Spandau", updateApp:"Update app", updating:"Checking…", upToDate:"Your app is up to date (v1.0.1)", email:"Email", password:"Password", rememberMe:"Remember me", availableOn:"APP AVAILABLE FOR", storeSoon:"Prototype: store link not available yet.", demoAccounts:"CHOOSE A DEMO ACCOUNT", roleManager:"Branch manager", loginEmpty:"Enter your email and password.", loginWrong:"Email or password is incorrect.", welcome:"Welcome, {name}!", home:"Home", orders:"Orders",
+      loginTitle:"Log in", fromServer:"from the database", productsLoaded:"Products loaded from the server", sessionExpired:"Session expired, please log in again.", serverError:"Server not reachable, the change was not saved.", noStockOpen:"A product without stock cannot be put on sale.", apiOnline:"🟢 Connected to the server – login uses the real database", apiDemo:"⚪ Demo mode – sample accounts", apiChecking:"Checking the server…", loginLocked:"Too many failed attempts. The account is locked for 15 minutes.", marketSub:"Supermarket · Berlin-Spandau", updateApp:"Update app", updating:"Checking…", upToDate:"Your app is up to date (v1.0.1)", email:"Email", password:"Password", rememberMe:"Remember me", availableOn:"APP AVAILABLE FOR", storeSoon:"Prototype: store link not available yet.", demoAccounts:"CHOOSE A DEMO ACCOUNT", roleManager:"Branch manager", loginEmpty:"Enter your email and password.", loginWrong:"Email or password is incorrect.", welcome:"Welcome, {name}!", home:"Home", orders:"Orders",
       management:"MANAGEMENT", productList:"Product list", returns:"Returns", reports:"Reports",
       salesReportHtgo:"HTGO Market sales report", salesReportGk:"GK Market sales report",
       activeOrders:"Active orders", pendingReturns:"Pending returns", daily:"TODAY",
@@ -1555,7 +1556,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   }
   function pageProducts() {
     var q = productFilter.trim().toLowerCase(), all = Object.keys(P), shown = all.filter(function (s) { return productMatches(s, q); });
-    var html = '<div class="page-head"><h1 class="page">' + t("productList") + '</h1><div class="head-actions">' +
+    var html = '<div class="page-head"><h1 class="page">' + t("productList") + srcBadge() + '</h1><div class="head-actions">' +
       '<button class="btn icon" data-new-product>' + SVG.plus + t("newProduct") + '</button>' +
       '<button class="btn icon ghost" data-import>' + SVG.upload + t("importProducts") + '</button></div></div>' +
       '<div class="counts"><span>' + t("listedCount") + ': <b>' + shown.length + '</b></span></div>' +
@@ -1578,6 +1579,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
 
   // ---------- open / close products for sale, per channel ----------
   var saleFilter = "ALL", saleQuery = "";
+  // small label next to the title: are these numbers from the real database?
+  function srcBadge() { return serverData ? '<span class="src-badge">🟢 ' + t("fromServer") + '</span>' : ''; }
   function saleChip(p, ch) {
     var cls = p.stock <= 0 ? "nostock" : (isOpen(p, ch) ? "on" : "off");
     return '<span class="chip ' + cls + '"><i></i>' + (ch === "htgo" ? "HTGO" : "GK") + '</span>';
@@ -1590,7 +1593,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       if (saleFilter === "OFF" && !anyClosed) return false;
       return productMatches(s, q);
     });
-    var html = '<div class="page-head"><h1 class="page">' + t("saleStatus") + '</h1></div><p class="note" style="margin:-4px 0 12px">' + t("saleInfo") + '</p><div class="sale-sum">';
+    var html = '<div class="page-head"><h1 class="page">' + t("saleStatus") + srcBadge() + '</h1></div><p class="note" style="margin:-4px 0 12px">' + t("saleInfo") + '</p><div class="sale-sum">';
     ["htgo","gk"].forEach(function (ch) {
       var on = all.filter(function (s) { return isOpen(P[s], ch); }).length;
       html += '<div style="--c:var(--' + ch + ')"><b>' + CH[ch].name + '</b>' + t("saleCount").replace("{on}", on).replace("{off}", all.length - on) + '</div>';
@@ -2420,9 +2423,10 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     store("local", remember ? a.id : null);
     loginEl.hidden = true;
     location.hash = "#home"; render();
+    if (apiOnline && apiToken) syncProducts().then(function (ok) { if (ok) { render(); toast(t("productsLoaded")); } });
   }
   function logout() {
-    currentUser = null; store("session", null); store("local", null); keepToken(null);
+    currentUser = null; store("session", null); store("local", null); keepToken(null); serverData = false;
     closeModal(); setMenu(false); setDropdown(false);
     emailIn.value = ""; passIn.value = ""; document.getElementById("rememberMe").checked = false; loginErr.hidden = true;
     loginEl.hidden = false; loginEl.scrollTop = 0;
@@ -2500,6 +2504,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     if (d.sale) {
       var sp = d.sale.split("|"), prod = P[sp[0]], sch = sp[1];
       if (prod.stock <= 0) return;
+      if (serverData) { saveSaleOnServer(sp[0], sch, !isOpen(prod, sch)); return; }
       prod.closed = prod.closed || {};
       prod.closed[sch] = isOpen(prod, sch);
       render();
@@ -2750,7 +2755,51 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     var seenTour = null; try { seenTour = localStorage.getItem("vp-proto-tour"); } catch (x) {}
     if (!seenTour) setTimeout(function () { showTour(0); }, 600);   // first visit on this device: short demo tour
   }
-  window.addEventListener("hashchange", function () { if (currentUser && !courierMode) render(); });
+  window.addEventListener("hashchange", function () {
+    if (!currentUser || courierMode) return;
+    render();
+    // server mode: the product screens fetch fresh data each time they are opened
+    if (serverData && /^#(products|sale)$/.test(location.hash)) syncProducts().then(function (ok) { if (ok) render(); });
+  });
+
+  // ---------- products from the API (server mode) ----------
+  // The API rows are copied into the same P table the screens already use, so orders, discounts
+  // and reports keep working; only where the numbers come from changes.
+  var serverData = false;
+  function syncProducts() {
+    if (!apiOnline || !apiToken) return Promise.resolve(false);
+    return apiFetch("/products", {token: apiToken})
+      .then(function (r) {
+        if (r.status === 401) { sessionExpired(); return false; }
+        if (!r.ok) return false;
+        return r.json().then(function (list) { list.forEach(applyApiProduct); serverData = true; return true; });
+      })
+      .catch(function () { return false; });
+  }
+  function applyApiProduct(v) {
+    var p = P[v.sku] || (P[v.sku] = {bk: v.brand.toLowerCase().split(" ")[0]});
+    p.en = v.name.en; p.de = v.name.de; p.tr = v.name.tr; p.size = v.size;
+    p.price = Number(v.price); p.stock = v.stock; p.ean = v.barcode; p.brand = v.brand; p.cat = v.category;
+    if (v.soldBy === "WEIGHT") p.kg = Number(v.weightKg); else delete p.kg;
+    if (v.volumeL != null) VOL[v.sku] = Number(v.volumeL);
+    if (v.daysLeft != null) EXPIRY_DAYS[v.sku] = v.daysLeft;     // the discount page's best-before list uses the real dates
+    p.closed = p.closed || {};
+    if (v.stock > 0) { p.closed.htgo = !v.onSale.HTGO; p.closed.gk = !v.onSale.GK; }   // without stock both are off anyway
+  }
+  function sessionExpired() { keepToken(null); serverData = false; toast(t("sessionExpired")); logout(); }
+  // open / close the sale through PATCH /products/{sku}/sale; the screen changes only after the server said yes
+  function saveSaleOnServer(sku, ch, wantOpen) {
+    apiFetch("/products/" + encodeURIComponent(sku) + "/sale", {method: "PATCH", token: apiToken, body: {channel: ch.toUpperCase(), onSale: wantOpen}})
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return {status: r.status, body: b}; }); })
+      .then(function (res) {
+        if (res.status === 200) {
+          applyApiProduct(res.body); render();
+          toast(t(wantOpen ? "saleOpened" : "saleClosed").replace("{p}", P[sku][lang]).replace("{ch}", CH[ch].name));
+        } else if (res.status === 401) sessionExpired();
+        else toast(t(res.body.error === "OUT_OF_STOCK" ? "noStockOpen" : "serverError"));
+      })
+      .catch(function () { toast(t("serverError")); });
+  }
 
   // Start: a scanned return QR code opens the courier page; otherwise only a remembered (or same-tab) login skips the login page
   courierMode = parseCourierHash();
