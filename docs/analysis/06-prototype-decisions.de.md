@@ -67,6 +67,7 @@ Ersetzt die Tabelle in [04 – Bestellprozess §9](04-order-process.de.md).
 | Kunde hat storniert / Adresse fehlerhaft | nur vom **Kanal**, der Filiale nicht angeboten | Nicht betroffen |
 
 - Kein Grund ist vorausgewählt; der Button *Stornieren* bleibt grau, bis ein Grund gewählt ist, dann wird er rot.
+- **Eine geteilte Bestellung wird nur als Ganzes storniert:** Wird ein Teil storniert, werden alle offenen Teile mit storniert; ist ein Teil schon *Fertig*, kann kein Teil storniert werden. Die Anrufe aller Teile zählen zusammen (derselbe Kunde). Beim Testen des Backends gefunden, siehe [API 06](../api/06-cancel.de.md).
 
 ## 5. Bestellhinweise und WhatsApp-Erinnerungen (PD-03 – PD-05)
 | Wartezeit | Stufe | Aktion |

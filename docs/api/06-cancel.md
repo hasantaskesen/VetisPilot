@@ -28,6 +28,8 @@ Answer: the cancelled order (as in [API 03](03-orders.md)) or an error code.
 
 **Two locks on one door:** the service checks the rules and gives a clear message; the database trigger `orders_cancel_guard` (migration V2) checks them **again** and decides the store score itself. Even a wrong program cannot cancel without the calls or hide a cancellation that counts.
 
+**Split orders (found while testing):** for the customer a split order is one order. Cancelling one part cancels **all open parts together**; if one part is already *Ready* or later, none can be cancelled → 409 `PART_NOT_OPEN`. The calls of all parts count together – the database trigger got the same rule in migration V6. Tried: part 2 of HT-10521 ready → cancelling part 1 refused; calls logged on part 2 of HT-10522 → *unreachable* on part 1 cancels both parts (history of part 2: *with part 1*). The panel shows *"This order is split into 2 parts. Cancelling cancels all parts together."* in the window, in server and in demo mode.
+
 ## 3. Tried on PostgreSQL
 | Step | Answer |
 |---|---|
@@ -42,4 +44,4 @@ Answer: the cancelled order (as in [API 03](03-orders.md)) or an error code.
 In server mode *Cancel* in the order window calls this API. A refusal appears in red in the panel's language (e.g. *"Customer unreachable" needs 2 unanswered calls at least 2 minutes apart.*); after success the order moves to the *Cancelled* tab with the reason and the store-score note. With this, **every step of the order window is saved on the server**: accept, calls, ready, cancel.
 
 ## 5. Tests
-`OrderCancelTest` – 5 tests: overloaded without calls, channel-only reasons, no cancel after *Ready*, *unreachable* (1 call, 2 calls 1 minute apart, one answered, 2 calls 2½ minutes apart), *item missing* with consent.
+`OrderCancelTest` – 7 tests: split order cancelled together, refused when a part is ready, overloaded without calls, channel-only reasons, no cancel after *Ready*, *unreachable* (1 call, 2 calls 1 minute apart, one answered, 2 calls 2½ minutes apart), *item missing* with consent.

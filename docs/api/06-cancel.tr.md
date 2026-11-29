@@ -28,6 +28,8 @@ Cevap: iptal edilen sipariş ([API 03](03-orders.tr.md)'teki gibi) ya da bir hat
 
 **Bir kapıda iki kilit:** servis kuralları kontrol eder ve anlaşılır bir mesaj verir; veritabanı tetikleyicisi `orders_cancel_guard` (V2 migration'ı) onları **bir kez daha** kontrol eder ve mağaza puanına kendisi karar verir. Hatalı bir program bile aramasız iptal edemez ya da puanı etkileyen bir iptali gizleyemez.
 
+**Bölünmüş siparişler (test ederken bulundu):** müşteri için bölünmüş sipariş tek bir sipariştir. Bir kısım iptal edilince **açık olan bütün kısımlar birlikte** iptal edilir; bir kısım zaten *Hazır* ya da sonrasındaysa hiçbiri iptal edilemez → 409 `PART_NOT_OPEN`. Bütün kısımların aramaları birlikte sayılır – veritabanı tetikleyicisi de V6 migration'ıyla aynı kuralı aldı. Denendi: HT-10521'in 2. kısmı hazır → 1. kısmı iptal etmek reddedildi; HT-10522'nin 2. kısmında aramalar kayıtlı → 1. kısımda *ulaşılamadı* iki kısmı da iptal etti (2. kısmın geçmişi: *with part 1*). Panel pencerede *"Bu sipariş 2 kısma bölünmüş. İptal edersen bütün kısımlar birlikte iptal edilir."* gösteriyor; sunucu ve demo modunda.
+
 ## 3. PostgreSQL'de denendi
 | Adım | Cevap |
 |---|---|
@@ -42,4 +44,4 @@ Cevap: iptal edilen sipariş ([API 03](03-orders.tr.md)'teki gibi) ya da bir hat
 Sunucu modunda sipariş penceresindeki *İptal* bu API'yi çağırır. Ret, panelin dilinde kırmızı görünür (ör. *"Müşteriye ulaşılamadı" için en az 2 dakika arayla 2 cevapsız arama gerekiyor.*); başarılı olunca sipariş, neden ve mağaza puanı notuyla *İptal* sekmesine geçer. Böylece **sipariş penceresinin her adımı sunucuya kaydediliyor**: kabul, aramalar, hazır, iptal.
 
 ## 5. Testler
-`OrderCancelTest` – 5 test: aramasız şube çok yoğun, sadece kanala ait nedenler, *Hazır*dan sonra iptal yok, *ulaşılamadı* (1 arama, 1 dakika arayla 2 arama, biri cevaplanmış, 2½ dakika arayla 2 arama), onaylı *ürün stokta yok*.
+`OrderCancelTest` – 7 test: bölünmüş sipariş birlikte iptal, bir kısım hazırsa red, aramasız şube çok yoğun, sadece kanala ait nedenler, *Hazır*dan sonra iptal yok, *ulaşılamadı* (1 arama, 1 dakika arayla 2 arama, biri cevaplanmış, 2½ dakika arayla 2 arama), onaylı *ürün stokta yok*.

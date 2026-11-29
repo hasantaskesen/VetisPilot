@@ -254,5 +254,6 @@ Tıklanabilir prototipin (v1.0.1) testi yeni kurallar getirdi. Bunlar ikinci Fly
 | `users.phone`, `whatsapp_opt_in`, `whatsapp_opt_in_at` + yeni `notification_log` | WhatsApp sadece çalışanın izniyle (KVKK/DSGVO) | PD-05 |
 | yeni `reviews` | servis, lezzet, teslimat için 1 – 5 yıldız | PD-14 |
 | yeni `discounts`, `discount_products`, `order_items.discount_id` | kanal bazında süreli indirimler, en fazla %70; sipariş satırı fiyatını hangi indirimin verdiğini saklar | PD-18 |
+| **V6:** `orders_cancel_guard`'ın yeni sürümü | bölünmüş siparişin **bütün kısımlarının** aramaları birlikte sayılır, böylece kısımlar birlikte iptal edilebilir ([`V6__cancel_split_order_together.sql`](../../backend/src/main/resources/db/migration/V6__cancel_split_order_together.sql)) | PD-08, PD-09 |
 
 Bütün kurallar geri alınan bir transaction içinde deneme verisiyle test edildi (ör. iptal için tek arama yetmez, kurye yoldayken QR reddedilir, %80 indirim reddedilir).

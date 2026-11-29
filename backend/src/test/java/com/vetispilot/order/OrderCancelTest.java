@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ class OrderCancelTest {
         when(repo.cancelByBranch(anyLong(), anyLong(), anyString())).thenReturn(1);
         when(repo.affectsStoreScore(5L)).thenReturn(Optional.of(true));
         calls(0, 0, 0, 0, false);
+        when(repo.parts(5L)).thenReturn(List.of(new OrderRepository.Part(5L, null, "PICKING")));
     }
 
     private void refused(String reason, String code) {
@@ -95,5 +97,26 @@ class OrderCancelTest {
         calls(1, 0, 0, 0, true);                           // one call: customer agreed to cancel
         service.cancel(7L, 1L, 5L, "ITEM_MISSING", "ip");
         verify(repo).cancelByBranch(1L, 5L, "ITEM_MISSING");
+    }
+
+    @Test
+    void cancellingOnePartOfASplitOrderCancelsEveryOpenPart() {
+        when(repo.head(1L, 5L)).thenReturn(Optional.of(new OrderRepository.Head(5L, "HT-1", 1, "HTGO", "PENDING", NOW,
+                null, new BigDecimal("9.55"), null, null, null)));
+        when(repo.parts(5L)).thenReturn(List.of(new OrderRepository.Part(5L, 1, "PENDING"),
+                new OrderRepository.Part(6L, 2, "PICKING")));
+
+        service.cancel(7L, 1L, 5L, "BRANCH_OVERLOADED", "ip");
+
+        verify(repo).cancelByBranch(1L, 5L, "BRANCH_OVERLOADED");
+        verify(repo).cancelByBranch(1L, 6L, "BRANCH_OVERLOADED");
+        verify(repo).addHistory(6L, "PICKING", "CANCELLED", 7L, "BRANCH_OVERLOADED · with part 1");
+    }
+
+    @Test
+    void splitOrderWithAPartAlreadyReadyCannotBeCancelled() {
+        when(repo.parts(5L)).thenReturn(List.of(new OrderRepository.Part(5L, 1, "PICKING"),
+                new OrderRepository.Part(6L, 2, "READY")));
+        refused("BRANCH_OVERLOADED", "PART_NOT_OPEN");
     }
 }

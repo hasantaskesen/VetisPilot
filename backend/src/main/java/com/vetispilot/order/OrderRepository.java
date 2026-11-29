@@ -151,8 +151,15 @@ public class OrderRepository {
     /**
      * What the cancellation rules need to know about the calls of an order.
      * The spans are the time between the first and the last call (the 2 calls must be at least 2 minutes apart).
+     * For a split order the calls of all its parts count – it is the same customer.
      */
     public record CallStats(int all, long spanAllSeconds, int noAnswer, long spanNoAnswerSeconds, boolean agreedToCancel) { }
+
+    /** All rows of one customer order: the order itself, or every part of a split order (same channel number). */
+    private static final String FAMILY = """
+            SELECT f.id FROM orders f JOIN orders me ON me.id = :o
+             WHERE f.channel_id = me.channel_id AND f.external_order_no = me.external_order_no AND f.branch_id = me.branch_id
+            """;
 
     public CallStats callStats(long orderId) {
         return jdbc.queryForObject("""
@@ -161,10 +168,19 @@ public class OrderRepository {
                        count(*) FILTER (WHERE result = 'NO_ANSWER') AS no_answer,
                        COALESCE(EXTRACT(EPOCH FROM max(called_at) FILTER (WHERE result = 'NO_ANSWER')
                                               - min(called_at) FILTER (WHERE result = 'NO_ANSWER')), 0) AS span_no_answer,
-                       bool_or(result = 'REACHED' AND customer_answer = 'AGREED_CANCELLATION') AS agreed
-                  FROM customer_calls WHERE order_id = :o
-                """, Map.of("o", orderId), (rs, i) -> new CallStats(rs.getInt("all_calls"), rs.getLong("span_all"),
+                       COALESCE(bool_or(result = 'REACHED' AND customer_answer = 'AGREED_CANCELLATION'), FALSE) AS agreed
+                  FROM customer_calls WHERE order_id IN (""" + FAMILY + ")",
+                Map.of("o", orderId), (rs, i) -> new CallStats(rs.getInt("all_calls"), rs.getLong("span_all"),
                 rs.getInt("no_answer"), rs.getLong("span_no_answer"), rs.getBoolean("agreed")));
+    }
+
+    /** One part of a split order (or the order itself if it was not split). */
+    public record Part(long id, Integer splitPart, String status) { }
+
+    public List<Part> parts(long orderId) {
+        return jdbc.query("SELECT id, split_part, status FROM orders WHERE id IN (" + FAMILY + ") ORDER BY COALESCE(split_part, 1)",
+                Map.of("o", orderId), (rs, i) -> new Part(rs.getLong("id"), rs.getObject("split_part", Integer.class),
+                        rs.getString("status")));
     }
 
     /**

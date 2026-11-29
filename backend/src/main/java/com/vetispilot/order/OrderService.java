@@ -112,6 +112,8 @@ public class OrderService {
      *   <li>CUSTOMER_UNREACHABLE – 2 unanswered calls at least 2 minutes apart; does not count</li>
      *   <li>ITEM_MISSING – 2 calls at least 2 minutes apart, or the customer agreed to cancel; counts</li>
      *   <li>only PENDING or PICKING orders; from READY on cancelling is not possible (rule A5)</li>
+     *   <li>a split order is cancelled as a whole: all open parts together; not at all if a part is already READY</li>
+     *   <li>the calls of all parts count together (same customer)</li>
      * </ul>
      * The same rules are checked again by the database trigger orders_cancel_guard – two locks on one door.
      */
@@ -127,6 +129,14 @@ public class OrderService {
             throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS",
                     "Order " + h.orderNo() + " is " + h.status() + "; from READY on it cannot be cancelled.");
         }
+        // all parts of a split order go together – if one is already READY or later, none can be cancelled (rule A5)
+        List<OrderRepository.Part> parts = repo.parts(orderId);
+        List<OrderRepository.Part> open = parts.stream().filter(p -> List.of("PENDING", "PICKING").contains(p.status())).toList();
+        var gone = parts.stream().filter(p -> !p.status().equals("CANCELLED") && !open.contains(p)).findFirst();
+        if (gone.isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "PART_NOT_OPEN", "Part " + gone.get().splitPart() + " of " + h.orderNo()
+                    + " is already " + gone.get().status() + "; a split order can only be cancelled as a whole.");
+        }
         OrderRepository.CallStats calls = repo.callStats(orderId);
         if (reason.equals("CUSTOMER_UNREACHABLE")
                 && (calls.noAnswer() < 2 || calls.spanNoAnswerSeconds() < TWO_MINUTES)) {
@@ -138,13 +148,17 @@ public class OrderService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CALLS_NEEDED",
                     "2 calls at least 2 minutes apart, or the customer's consent, are needed (" + calls.all() + " logged).");
         }
-        if (repo.cancelByBranch(branchId, orderId, reason) == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS", "The order changed in the meantime, please reload.");
+        // a split order is ONE order for the customer: every open part is cancelled together
+        for (OrderRepository.Part p : open) {
+            if (repo.cancelByBranch(branchId, p.id(), reason) == 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS", "The order changed in the meantime, please reload.");
+            }
+            String note = p.id() == orderId || h.splitPart() == null ? reason : reason + " · with part " + h.splitPart();
+            repo.addHistory(p.id(), p.status(), "CANCELLED", userId, note);
+            boolean counts = repo.affectsStoreScore(p.id()).orElse(false);
+            audit.log(userId, "ORDER_CANCELLED", "ORDER", p.id(), ip, "{\"reason\":\"" + reason + "\",\"affectsStoreScore\":" + counts
+                    + (p.splitPart() == null ? "" : ",\"part\":" + p.splitPart() + ",\"of\":" + parts.size()) + "}");
         }
-        repo.addHistory(orderId, h.status(), "CANCELLED", userId, reason);
-        boolean counts = repo.affectsStoreScore(orderId).orElse(false);
-        audit.log(userId, "ORDER_CANCELLED", "ORDER", orderId, ip,
-                "{\"reason\":\"" + reason + "\",\"affectsStoreScore\":" + counts + "}");
         return detail(branchId, orderId);
     }
 

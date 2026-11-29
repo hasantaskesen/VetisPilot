@@ -254,5 +254,6 @@ Der Test des klickbaren Prototyps (v1.0.1) hat neue Regeln gebracht. Sie stehen 
 | `users.phone`, `whatsapp_opt_in`, `whatsapp_opt_in_at` + neu `notification_log` | WhatsApp nur mit Einwilligung der Mitarbeitenden (DSGVO) | PD-05 |
 | neu `reviews` | 1 – 5 Sterne für Service, Geschmack, Lieferung | PD-14 |
 | neu `discounts`, `discount_products`, `order_items.discount_id` | zeitlich begrenzte Rabatte pro Kanal, höchstens 70 %; die Bestellzeile speichert, welcher Rabatt ihren Preis ergab | PD-18 |
+| **V6:** neue Version von `orders_cancel_guard` | die Anrufe **aller Teile** einer geteilten Bestellung zählen zusammen, damit die Teile zusammen storniert werden können ([`V6__cancel_split_order_together.sql`](../../backend/src/main/resources/db/migration/V6__cancel_split_order_together.sql)) | PD-08, PD-09 |
 
 Alle Regeln wurden mit Testdaten in einer zurückgerollten Transaktion geprüft (z. B. ein Anruf reicht zum Stornieren nicht, ein QR-Code wird abgelehnt, solange der Kurier unterwegs ist, ein Rabatt von 80 % wird abgelehnt).

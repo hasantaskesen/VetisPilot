@@ -67,6 +67,7 @@ This replaces the table in [04 – Order Process §9](04-order-process.md).
 | Customer cancelled / wrong address | only from the **channel**, not offered to the branch | Not affected |
 
 - No reason is pre-selected; the *Cancel* button stays grey until a reason is chosen, then turns red.
+- **A split order is cancelled as a whole:** cancelling one part cancels all open parts together; if one part is already *Ready*, no part can be cancelled. The calls of all parts count together (same customer). Found while testing the backend, see [API 06](../api/06-cancel.md).
 
 ## 5. Order alerts and WhatsApp reminders (PD-03 – PD-05)
 | Waiting time | Label | Action |

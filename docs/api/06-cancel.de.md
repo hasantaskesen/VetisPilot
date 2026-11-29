@@ -28,6 +28,8 @@ Antwort: die stornierte Bestellung (wie in [API 03](03-orders.de.md)) oder ein F
 
 **Zwei Schlösser an einer Tür:** Der Service prüft die Regeln und gibt eine klare Meldung; der Datenbank-Trigger `orders_cancel_guard` (Migration V2) prüft sie **noch einmal** und entscheidet selbst über die Filialbewertung. Selbst ein fehlerhaftes Programm kann ohne die Anrufe nicht stornieren oder eine zählende Stornierung verstecken.
 
+**Geteilte Bestellungen (beim Testen gefunden):** Für den Kunden ist eine geteilte Bestellung eine Bestellung. Wird ein Teil storniert, werden **alle offenen Teile zusammen** storniert; ist ein Teil schon *Fertig* oder weiter, kann keiner storniert werden → 409 `PART_NOT_OPEN`. Die Anrufe aller Teile zählen zusammen – der Datenbank-Trigger hat dieselbe Regel mit Migration V6 bekommen. Ausprobiert: Teil 2 von HT-10521 fertig → Stornieren von Teil 1 abgelehnt; Anrufe bei Teil 2 von HT-10522 → *nicht erreichbar* bei Teil 1 storniert beide Teile (Verlauf von Teil 2: *mit Teil 1*). Das Panel zeigt im Fenster *„Diese Bestellung ist in 2 Teile geteilt. Beim Stornieren werden alle Teile zusammen storniert.“*, im Server- und im Demo-Modus.
+
 ## 3. Mit PostgreSQL ausprobiert
 | Schritt | Antwort |
 |---|---|
@@ -42,4 +44,4 @@ Antwort: die stornierte Bestellung (wie in [API 03](03-orders.de.md)) oder ein F
 Im Server-Modus ruft *Stornieren* im Bestellfenster diese API auf. Eine Ablehnung erscheint rot in der Sprache des Panels (z. B. *Für „Kunde nicht erreichbar“ sind 2 unbeantwortete Anrufe im Abstand von mindestens 2 Minuten nötig.*); nach Erfolg wechselt die Bestellung in den Tab *Storniert*, mit Grund und Hinweis zur Filialbewertung. Damit wird **jeder Schritt des Bestellfensters auf dem Server gespeichert**: Annahme, Anrufe, Fertig, Stornierung.
 
 ## 5. Tests
-`OrderCancelTest` – 5 Tests: überlastet ohne Anrufe, Gründe nur für den Kanal, kein Stornieren nach *Fertig*, *nicht erreichbar* (1 Anruf, 2 Anrufe 1 Minute auseinander, einer beantwortet, 2 Anrufe 2½ Minuten auseinander), *Artikel fehlt* mit Zustimmung.
+`OrderCancelTest` – 7 Tests: geteilte Bestellung zusammen storniert, abgelehnt wenn ein Teil fertig ist, überlastet ohne Anrufe, Gründe nur für den Kanal, kein Stornieren nach *Fertig*, *nicht erreichbar* (1 Anruf, 2 Anrufe 1 Minute auseinander, einer beantwortet, 2 Anrufe 2½ Minuten auseinander), *Artikel fehlt* mit Zustimmung.

@@ -67,6 +67,7 @@ Tıklanabilir prototip [prototype/panel.html](../../prototype/panel.html) (sür�
 | Müşteri iptal etti / adres hatalı | sadece **kanaldan** gelir, şubeye sunulmaz | Etkilemez |
 
 - Hiçbir neden önceden seçili gelmez; neden seçilene kadar *İptal et* düğmesi gri kalır, seçilince kırmızı olur.
+- **Bölünmüş sipariş sadece bütün olarak iptal edilir:** bir kısım iptal edilince açık olan bütün kısımlar birlikte iptal edilir; bir kısım zaten *Hazır*sa hiçbir kısım iptal edilemez. Bütün kısımların aramaları birlikte sayılır (aynı müşteri). Backend test edilirken bulundu, bkz. [API 06](../api/06-cancel.tr.md).
 
 ## 5. Sipariş uyarıları ve WhatsApp hatırlatmaları (PD-03 – PD-05)
 | Bekleme süresi | Etiket | Ne olur |
