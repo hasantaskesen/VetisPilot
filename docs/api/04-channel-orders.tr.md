@@ -1,0 +1,49 @@
+# API 04 – Kanaldan gelen imzalı siparişler
+
+🇬🇧 [English](04-channel-orders.md) · 🇩🇪 [Deutsch](04-channel-orders.de.md) · 🇹🇷 **Türkçe**
+
+HTGO Market ve GK Market'in VetisPilot'a yeni siparişi nasıl gönderdiği ([US-05](../analysis/03-user-stories.tr.md), kural [R5](../analysis/02-roles-permissions.tr.md), [04 – Sipariş süreci §5](../analysis/04-order-process.tr.md) içindeki E1 – E4 istisnaları). Kod: [`backend/src/main/java/com/vetispilot/channel`](../../backend/src/main/java/com/vetispilot/channel).
+
+## 1. İstek
+```http
+POST /api/v1/channels/HTGO/orders
+X-VP-Timestamp: 1764444000
+X-VP-Signature: 3f1c…e9   (HMAC-SHA256(anahtar, zaman damgası + "." + gövde) değerinin hex hâli)
+Content-Type: application/json
+
+{"orderNo": "HT-10490", "branchId": 2,
+ "items": [{"sku": "DRY-001", "quantity": 2}, {"sku": "BAK-003", "quantity": 1}],
+ "customerNote": "Ring twice"}
+```
+Kanallar **giriş yapmaz**. Kanıtları imzadır: kanalın anahtarını sadece kanal ve VetisPilot bilir (`.env` içinde `CHANNEL_SECRET_HTGO` / `CHANNEL_SECRET_GK`). Gövdede, zamanda ya da anahtarda tek bir karakter farklıysa imza tutmaz – sadece mührün sahibinin basabildiği bir balmumu mühür gibi.
+
+## 2. Ne olur
+| Kontrol | Cevap | İstisna |
+|---|---|---|
+| İmza yok ya da yanlış | 401 `INVALID_SIGNATURE`, hiçbir şey kaydedilmez, denetim kaydında `CHANNEL_SIGNATURE_INVALID` | E1 |
+| Zaman damgası yok ya da 5 dakikadan eski | 401 `REQUEST_EXPIRED` – kopyalanmış eski bir istek tekrar gönderilemez | E1 |
+| Sipariş numarası zaten biliniyor (ör. ağ hatası sonrası tekrar) | **ilk** onayla 200, `duplicate: true`, kopya oluşmaz | E2 |
+| Şube kapalı | 409 `BRANCH_CLOSED` | E3 |
+| Bilinmeyen ürün | 422 `UNKNOWN_PRODUCT`, hiçbir şey kaydedilmez | – |
+| Ürün stokta yok / bu kanalda kapalı | sipariş **kaydedilir**, `warnings: ["OUT_OF_STOCK:DRY-003", "CLOSED_IN_CHANNEL:SNK-001"]`; karar şubenin | E4 |
+| Her şey yolunda | 201, durum `PENDING`, her satırın fiyatı = o andaki katalog fiyatı (US-14), *kanaldan geldi* geçmiş satırı, denetim kaydında `ORDER_RECEIVED` | – |
+
+- Aynı ürün bir siparişte iki kez geçerse adetleri toplanıp tek satır olur.
+- Aynı anda iki kopya gelirse: veritabanının tekil anahtarı sadece birini içeri alır, diğeri ilkinin onayını alır.
+- İmzalar sabit sürede karşılaştırılır; cevap süresi hiçbir ipucu vermez.
+
+## 3. Kendin dene
+[`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) bir kanal gibi davranır: `.env`'deki anahtarla imzalar ve gönderir.
+```powershell
+java tools/SendChannelOrder.java HTGO HT-10490 2 DRY-001:2 BAK-003:1 --note "Ring twice"
+java tools/SendChannelOrder.java HTGO HT-10491 2 DRY-001:1 --wrong-signature
+```
+PostgreSQL'de denendi: yeni sipariş → 201 · aynı sipariş tekrar → 200 `duplicate` · yanlış imza → 401 · stoğu 3 olan yoğurttan 5 adet ve HTGO'da kapalı cips → iki uyarıyla 201 · bilinmeyen ürün → 422 · GK siparişi → 201. Yeni siparişler hemen şubenin *Bekliyor* listesinde görünür ([API 03](03-orders.tr.md)); reddedilenler veritabanında hiçbir yerde yok.
+
+## 4. Testler
+- `HmacSignerTest` – 4 test: aynı girdi aynı imza, değişen adet / zaman / anahtar imzayı bozar, eksik imza.
+- `ChannelOrderServiceTest` – 9 test: E1 imza ve süre, bilinmeyen kanal, katalog fiyatlı yeni sipariş, E2 bilinen numara, E3 kapalı şube, bilinmeyen ürün, birleşen satırlar ve E4 uyarıları.
+- `ChannelOrderControllerTest` – 4 test: giriş token'ı gerekmez, 201 / 200 / 401 / 400.
+
+## 5. Henüz yok
+20 L üstü bölünen siparişler (US-46) ve indirimli fiyatlar (PD-18) kendi API bölümleriyle gelecek; kanaldan gelen *yolda* / *teslim edildi* mesajları (US-11) aynı imzayı kullanacak.

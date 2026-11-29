@@ -40,6 +40,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                // channels have no login token; their HMAC signature is checked in ChannelOrderService (rule R5)
+                .requestMatchers(HttpMethod.POST, "/api/v1/channels/*/orders").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/system/info", "/actuator/health").permitAll()
                 .requestMatchers("/error").permitAll()          // Spring's own error page must stay reachable
                 .anyRequest().authenticated())
