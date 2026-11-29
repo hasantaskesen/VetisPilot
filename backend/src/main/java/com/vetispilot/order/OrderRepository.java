@@ -80,7 +80,7 @@ public class OrderRepository {
     public List<OrderViews.Line> lines(long orderId) {
         return jdbc.query("""
                 SELECT p.sku, p.name_en, p.name_de, p.name_tr, p.size_en, p.size_de, p.size_tr,
-                       i.quantity, i.unit_price, i.line_status
+                       i.quantity, i.unit_price, i.line_status, i.picked_quantity, i.picked_weight_kg, i.final_amount
                   FROM order_items i JOIN products p ON p.id = i.product_id
                  WHERE i.order_id = :id
                  ORDER BY i.id
@@ -89,7 +89,8 @@ public class OrderRepository {
                 Map.of("en", rs.getString("size_en"), "de", rs.getString("size_de"), "tr", rs.getString("size_tr")),
                 rs.getInt("quantity"), rs.getBigDecimal("unit_price"),
                 rs.getBigDecimal("unit_price").multiply(BigDecimal.valueOf(rs.getInt("quantity"))),
-                rs.getString("line_status")));
+                rs.getString("line_status"), rs.getObject("picked_quantity", Integer.class),
+                rs.getBigDecimal("picked_weight_kg"), rs.getBigDecimal("final_amount")));
     }
 
     public List<OrderViews.HistoryEntry> history(long orderId) {
@@ -119,6 +120,70 @@ public class OrderRepository {
                 INSERT INTO order_status_history (order_id, from_status, to_status, source, user_id)
                 VALUES (:id, :from, :to, 'USER', :user)
                 """, Map.of("id", orderId, "from", from, "to", to, "user", userId));
+    }
+
+    // ---------- customer calls (US-35) ----------
+
+    public void insertCall(long orderId, String purpose, String result, String answer, long userId, String note) {
+        jdbc.update("""
+                INSERT INTO customer_calls (order_id, purpose, result, customer_answer, called_by, note)
+                VALUES (:o, :purpose, :result, :answer, :user, :note)
+                """, new MapSqlParameterSource().addValue("o", orderId).addValue("purpose", purpose)
+                .addValue("result", result).addValue("answer", answer).addValue("user", userId).addValue("note", note));
+    }
+
+    public int callCount(long orderId) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM customer_calls WHERE order_id = :o", Map.of("o", orderId), Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    public List<OrderViews.Call> calls(long orderId) {
+        return jdbc.query("""
+                SELECT c.purpose, c.result, c.customer_answer, u.full_name, c.called_at, c.note
+                  FROM customer_calls c JOIN users u ON u.id = c.called_by
+                 WHERE c.order_id = :o ORDER BY c.called_at, c.id
+                """, Map.of("o", orderId), (rs, i) -> new OrderViews.Call(rs.getString("purpose"), rs.getString("result"),
+                rs.getString("customer_answer"), rs.getString("full_name"), instant(rs, "called_at"), rs.getString("note")));
+    }
+
+    // ---------- ready (US-10, US-44, US-45) ----------
+
+    /** An order line with what the amount check needs. */
+    public record PickLine(long itemId, String sku, int quantity, BigDecimal unitPrice, BigDecimal nominalKg) { }
+
+    public List<PickLine> pickLines(long orderId) {
+        return jdbc.query("""
+                SELECT i.id, p.sku, i.quantity, i.unit_price, CASE WHEN p.sold_by = 'WEIGHT' THEN p.weight_kg END AS nominal_kg
+                  FROM order_items i JOIN products p ON p.id = i.product_id
+                 WHERE i.order_id = :o ORDER BY i.id
+                """, Map.of("o", orderId), (rs, i) -> new PickLine(rs.getLong("id"), rs.getString("sku"), rs.getInt("quantity"),
+                rs.getBigDecimal("unit_price"), rs.getBigDecimal("nominal_kg")));
+    }
+
+    public BigDecimal bagFee(long branchId) {
+        return jdbc.queryForObject("SELECT bag_fee FROM branches WHERE id = :b", Map.of("b", branchId), BigDecimal.class);
+    }
+
+    public void saveLine(long itemId, String lineStatus, int picked, BigDecimal weightKg, String decision, BigDecimal finalAmount) {
+        jdbc.update("""
+                UPDATE order_items
+                   SET line_status = :status, picked_quantity = :picked, picked_weight_kg = :kg,
+                       customer_decision = :decision, final_amount = :amount
+                 WHERE id = :id
+                """, new MapSqlParameterSource().addValue("id", itemId).addValue("status", lineStatus).addValue("picked", picked)
+                .addValue("kg", weightKg).addValue("decision", decision).addValue("amount", finalAmount));
+    }
+
+    /** PICKING → READY, only if the order is still PICKING (returns 1 or 0, like startPicking). */
+    public int markReady(long branchId, long orderId, int bags, BigDecimal bagFee, BigDecimal finalAmount, Long customerOkBy) {
+        return jdbc.update("""
+                UPDATE orders
+                   SET status = 'READY', bag_count = :bags, bag_fee = :fee, final_amount = :final,
+                       customer_ok_at = CASE WHEN CAST(:okBy AS BIGINT) IS NULL THEN NULL ELSE now() END,
+                       customer_ok_by = :okBy, updated_at = now()
+                 WHERE id = :id AND branch_id = :branch AND status = 'PICKING'
+                """, new MapSqlParameterSource().addValue("id", orderId).addValue("branch", branchId).addValue("bags", bags)
+                .addValue("fee", bagFee).addValue("final", finalAmount).addValue("okBy", customerOkBy));
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

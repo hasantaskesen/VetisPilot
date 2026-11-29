@@ -17,13 +17,18 @@ public final class OrderViews {
     /** The list for one tab plus the numbers on all tabs (US-07). */
     public record ListResult(String tab, Map<String, Integer> counts, List<Summary> orders) { }
 
+    /** An order line; the picked values are filled once the order is ready. */
     public record Line(String sku, Map<String, String> name, Map<String, String> size, int quantity,
-                       BigDecimal unitPrice, BigDecimal lineTotal, String lineStatus) { }
+                       BigDecimal unitPrice, BigDecimal lineTotal, String lineStatus,
+                       Integer pickedQuantity, BigDecimal pickedWeightKg, BigDecimal finalAmount) { }
 
     /** One status change: who, when, from what, to what (US-08). */
     public record HistoryEntry(String from, String to, String source, String userName, Instant at, String note) { }
 
+    /** One logged call to the customer (US-35). */
+    public record Call(String purpose, String result, String answer, String calledBy, Instant at, String note) { }
+
     public record Detail(long id, String orderNo, Integer splitPart, String channel, String status, Instant receivedAt,
                          String customerNote, BigDecimal total, BigDecimal finalAmount, Integer bagCount, String cancelReason,
-                         List<Line> items, List<HistoryEntry> history) { }
+                         List<Line> items, List<HistoryEntry> history, List<Call> calls) { }
 }

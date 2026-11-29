@@ -2,6 +2,14 @@ package com.vetispilot.order;
 
 import com.vetispilot.audit.AuditLogger;
 import com.vetispilot.common.ApiException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -60,7 +68,119 @@ public class OrderService {
         OrderRepository.Head h = repo.head(branchId, orderId).orElseThrow(() -> notFound(orderId));
         return new OrderViews.Detail(h.id(), h.orderNo(), h.splitPart(), h.channel(), h.status(), h.receivedAt(),
                 h.customerNote(), h.total(), h.finalAmount(), h.bagCount(), h.cancelReason(),
-                repo.lines(orderId), repo.history(orderId));
+                repo.lines(orderId), repo.history(orderId), repo.calls(orderId));
+    }
+
+    // ---------- customer calls (US-35) ----------
+
+    public record CallRequest(@NotBlank String purpose, @NotBlank String result, String answer, @Size(max = 300) String note) { }
+
+    private static final List<String> PURPOSES = List.of("MISSING_ITEM", "WEIGHT", "AMOUNT_DROP", "CANCELLATION");
+    private static final List<String> RESULTS = List.of("REACHED", "NO_ANSWER");
+    private static final List<String> ANSWERS = List.of("AGREED_REPLACEMENT", "AGREED_REMOVAL", "AGREED_CANCELLATION", "DECLINED");
+
+    /** Every call is written down: it is the proof for removed products, a big drop and cancellations. */
+    @Transactional
+    public OrderViews.Detail logCall(long userId, long branchId, long orderId, CallRequest call) {
+        OrderRepository.Head h = repo.head(branchId, orderId).orElseThrow(() -> notFound(orderId));
+        if (!List.of("PENDING", "PICKING").contains(h.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS", "Calls are logged only while the order is open.");
+        }
+        String purpose = call.purpose().trim().toUpperCase(Locale.ROOT);
+        String result = call.result().trim().toUpperCase(Locale.ROOT);
+        String answer = call.answer() == null || call.answer().isBlank() ? null : call.answer().trim().toUpperCase(Locale.ROOT);
+        if (!PURPOSES.contains(purpose) || !RESULTS.contains(result) || (answer != null && !ANSWERS.contains(answer))
+                || result.equals("REACHED") != (answer != null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CALL",
+                    "purpose " + PURPOSES + ", result " + RESULTS + "; an answer " + ANSWERS + " only when REACHED.");
+        }
+        repo.insertCall(orderId, purpose, result, answer, userId, call.note());
+        return detail(branchId, orderId);
+    }
+
+    // ---------- ready with amount protection (US-10, US-44, US-45) ----------
+
+    /** What the employee picked for one order line. weightKg only for weighed products. */
+    public record PickedLine(@NotBlank String sku, @Min(0) int picked, @DecimalMin("0.001") BigDecimal weightKg) { }
+
+    /** @param customerOk the tick "customer informed and agreed" – needed when products are missing or the total drops by more than 15 % */
+    public record ReadyRequest(@Min(0) @Max(20) int bags, @NotEmpty List<@Valid PickedLine> lines, boolean customerOk) { }
+
+    @Transactional
+    public OrderViews.Detail markReady(long userId, long branchId, long orderId, ReadyRequest req, String ip) {
+        OrderRepository.Head h = repo.head(branchId, orderId).orElseThrow(() -> notFound(orderId));
+        if (!h.status().equals("PICKING")) {
+            throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS",
+                    "Order " + h.orderNo() + " is " + h.status() + ", only an order being picked can become ready.");
+        }
+
+        // every order line exactly once
+        Map<String, PickedLine> picked = new LinkedHashMap<>();
+        for (PickedLine p : req.lines()) {
+            if (picked.put(p.sku().trim().toUpperCase(Locale.ROOT), p) != null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "DUPLICATE_LINE", "Product " + p.sku() + " is listed twice.");
+            }
+        }
+        List<OrderRepository.PickLine> orderLines = repo.pickLines(orderId);
+        List<AmountProtection.Line> lines = new java.util.ArrayList<>();
+        for (OrderRepository.PickLine ol : orderLines) {
+            PickedLine p = picked.remove(ol.sku());
+            if (p == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "LINES_INCOMPLETE", "Missing line for " + ol.sku() + ".");
+            }
+            if (p.picked() > ol.quantity()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PICKED_MORE_THAN_ORDERED",
+                        ol.sku() + ": " + p.picked() + " picked, " + ol.quantity() + " ordered.");
+            }
+            BigDecimal kg = ol.nominalKg() == null ? null : p.weightKg();
+            lines.add(new AmountProtection.Line(ol.sku(), ol.quantity(), ol.unitPrice(), ol.nominalKg(), p.picked(), kg));
+        }
+        if (!picked.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_LINE", "Not in this order: " + picked.keySet());
+        }
+
+        AmountProtection.Result check = AmountProtection.check(lines);
+        for (var l : check.lines()) {
+            if (l.weight() == AmountProtection.WeightState.MISSING) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "WEIGHT_MISSING", l.line().sku() + ": enter the weighed kg.");
+            }
+            if (l.weight() == AmountProtection.WeightState.OUT_OF_RANGE) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "WEIGHT_OUT_OF_RANGE", l.line().sku() + ": "
+                        + l.line().weightKg() + " kg, allowed " + l.minKg() + " – " + l.maxKg() + " kg (±10 %).");
+            }
+        }
+        if (check.over()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "AMOUNT_TOO_HIGH",
+                    "Products total " + check.productsFinal() + " €, at most " + check.max() + " € (+15 %) is allowed.");
+        }
+        if (check.needsApproval()) {
+            if (repo.callCount(orderId) == 0) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CALL_NEEDED",
+                        "Products are missing or the total is below " + check.low() + " €: call the customer first.");
+            }
+            if (!req.customerOk()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CUSTOMER_APPROVAL_NEEDED",
+                        "Tick that the customer was informed and agreed.");
+            }
+        }
+
+        BigDecimal fee = repo.bagFee(branchId);
+        BigDecimal finalAmount = check.productsFinal().add(fee.multiply(BigDecimal.valueOf(req.bags())));
+        if (repo.markReady(branchId, orderId, req.bags(), fee, finalAmount, check.needsApproval() ? userId : null) == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS", "The order changed in the meantime, please reload.");
+        }
+        for (int i = 0; i < orderLines.size(); i++) {
+            var ol = orderLines.get(i);
+            var r = check.lines().get(i);
+            int got = r.line().picked();
+            String status = got == ol.quantity() ? "PICKED" : got == 0 ? "REMOVED" : "PARTIAL";
+            repo.saveLine(ol.itemId(), status, got, r.line().weightKg(), status.equals("PICKED") ? null : "APPROVED",
+                    status.equals("REMOVED") ? BigDecimal.ZERO : r.finalAmount());
+        }
+        repo.addHistory(orderId, "PICKING", "READY", userId);
+        audit.log(userId, "ORDER_READY", "ORDER", orderId, ip,
+                "{\"final\":" + finalAmount + ",\"bags\":" + req.bags() + ",\"customerOk\":" + check.needsApproval() + "}");
+        return detail(branchId, orderId);
     }
 
     /** US-09: PENDING → PICKING. Who and when go into the status history and the audit log. */
