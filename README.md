@@ -30,6 +30,7 @@ VetisPilot is a multi-channel order management system. A grocery store or restau
 - [Database – Data Model (ER)](docs/database/01-er-model.md)
 - [API 01 – Login](docs/api/01-login.md)
 - [API 02 – Products and sale status](docs/api/02-products.md)
+- [API 03 – Orders (list, details, start picking)](docs/api/03-orders.md)
 - [Clickable prototype of the panel](prototype/panel.html) (v1.0.1) – login, orders with alerts and split orders, picking with amount protection, products and sale status, returns with QR handover, reports, reviews, day / night mode (sample data; open the file in a browser)
 
 ## Colour language of the panel
