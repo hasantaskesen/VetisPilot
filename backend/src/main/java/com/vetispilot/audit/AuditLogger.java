@@ -24,7 +24,13 @@ public class AuditLogger {
      * @param ip         the caller's IP address
      */
     public void log(Long userId, String action, String entityType, Long entityId, String ip) {
-        jdbc.update("INSERT INTO audit_log (user_id, action, entity_type, entity_id, ip_address) VALUES (?, ?, ?, ?, ?)",
-                userId, action, entityType, entityId, ip);
+        log(userId, action, entityType, entityId, ip, null);
+    }
+
+    /** Same, plus the new value as a small JSON text, e.g. {"channel":"GK","onSale":false}. */
+    public void log(Long userId, String action, String entityType, Long entityId, String ip, String newValueJson) {
+        jdbc.update("INSERT INTO audit_log (user_id, action, entity_type, entity_id, ip_address, new_value) "
+                        + "VALUES (?, ?, ?, ?, ?, CAST(? AS JSONB))",
+                userId, action, entityType, entityId, ip, newValueJson);
     }
 }

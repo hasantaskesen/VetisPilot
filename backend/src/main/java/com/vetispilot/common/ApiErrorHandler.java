@@ -20,6 +20,12 @@ public class ApiErrorHandler {
         return ResponseEntity.status(status).body(new ApiError(status.value(), e.getReason().name(), e.getMessage()));
     }
 
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<ApiError> rule(ApiException e) {
+        return ResponseEntity.status(e.getStatus())
+                .body(new ApiError(e.getStatus().value(), e.getCode(), e.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> invalid(MethodArgumentNotValidException e) {
         return ResponseEntity.badRequest().body(new ApiError(400, "INVALID_INPUT", "Please fill in all required fields."));
