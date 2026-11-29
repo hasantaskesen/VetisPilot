@@ -41,3 +41,6 @@ vetispilot:
     token-hours: 8                     # US-01: logged out after 8 hours
     max-failed-logins: 5               # US-02: the 5th wrong password locks the account ...
     lock-minutes: 15                   # ... for 15 minutes
+  cors:
+    # pages that may call the API from a browser (the prototype's local preview server)
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8767,http://127.0.0.1:8767}

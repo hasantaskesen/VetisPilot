@@ -51,5 +51,17 @@ The migration [`db/demo/V3__demo_data.sql`](../../backend/src/main/resources/db/
 
 ## 5. Tests
 - `AuthServiceTest` – 8 tests of the rules above without a database (fixed clock).
-- `AuthControllerTest` – 7 tests of the web layer: status codes, JSON, `/me` with and without a token.
+- `AuthControllerTest` – 9 tests of the web layer: status codes, JSON, `/me` with and without a token, CORS.
 - Tried by hand on the real PostgreSQL database: right password, unknown email, `/me`, 5 wrong passwords → lock, audit log rows.
+
+## 6. The panel uses this API
+When the prototype runs on this computer (`localhost`), it first asks `/api/v1/system/info` whether the backend is running:
+
+| Backend | Text under the login button | Login |
+|---|---|---|
+| running | 🟢 *Connected to the server – login uses the real database* | through `POST /auth/login`: wrong password, 5-try lock and audit log are real |
+| not running, or panel opened from GitHub Pages | ⚪ *Demo mode – sample accounts* | the sample accounts inside the page, as before |
+
+- The token is kept in the browser (tab only, or the device with *Remember me*) and is deleted on logout. A remembered login is only restored while `/auth/me` accepts the token (8 hours).
+- **CORS:** the browser only lets the panel (port 8767) call the API (port 8080) because the API lists that address in `vetispilot.cors.allowed-origins` (`CORS_ALLOWED_ORIGINS` in `.env`). Any other address gets 403. Two tests check this.
+- The rest of the panel still works with sample data; the screens move to the API one by one.

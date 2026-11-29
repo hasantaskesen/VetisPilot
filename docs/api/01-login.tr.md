@@ -51,5 +51,17 @@ POST /api/v1/auth/login
 
 ## 5. Testler
 - `AuthServiceTest` – yukarıdaki kuralların veritabanı olmadan 8 testi (sabit saat).
-- `AuthControllerTest` – web katmanının 7 testi: durum kodları, JSON, token'lı ve token'sız `/me`.
+- `AuthControllerTest` – web katmanının 9 testi: durum kodları, JSON, token'lı ve token'sız `/me`, CORS.
 - Gerçek PostgreSQL veritabanında elle denendi: doğru şifre, bilinmeyen e-posta, `/me`, 5 yanlış şifre → kilit, denetim kaydı satırları.
+
+## 6. Panel bu API'yi kullanıyor
+Prototip bu bilgisayarda (`localhost`) açıldığında önce `/api/v1/system/info`'ya backend'in çalışıp çalışmadığını sorar:
+
+| Backend | Giriş düğmesinin altındaki yazı | Giriş |
+|---|---|---|
+| çalışıyor | 🟢 *Sunucuya bağlı – giriş gerçek veritabanından* | `POST /auth/login` üzerinden: yanlış şifre, 5 denemede kilit ve denetim kaydı gerçek |
+| çalışmıyor ya da panel GitHub Pages'ten açılmış | ⚪ *Demo modu – örnek hesaplarla* | sayfanın içindeki örnek hesaplarla, eskisi gibi |
+
+- Token tarayıcıda tutulur (sadece sekmede ya da *Beni hatırla* ile cihazda) ve çıkışta silinir. Hatırlanan giriş, `/auth/me` token'ı kabul ettiği sürece (8 saat) geri yüklenir.
+- **CORS:** Tarayıcı, panelin (port 8767) API'yi (port 8080) çağırmasına sadece API bu adresi `vetispilot.cors.allowed-origins` içinde izinli saydığı için izin verir (`.env` içinde `CORS_ALLOWED_ORIGINS`). Başka her adres 403 alır. İki test bunu kontrol ediyor.
+- Panelin geri kalanı hâlâ örnek verilerle çalışıyor; ekranlar tek tek API'ye geçecek.

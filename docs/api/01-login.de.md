@@ -51,5 +51,17 @@ Die Migration [`db/demo/V3__demo_data.sql`](../../backend/src/main/resources/db/
 
 ## 5. Tests
 - `AuthServiceTest` – 8 Tests der Regeln oben, ohne Datenbank (feste Uhr).
-- `AuthControllerTest` – 7 Tests der Web-Schicht: Statuscodes, JSON, `/me` mit und ohne Token.
+- `AuthControllerTest` – 9 Tests der Web-Schicht: Statuscodes, JSON, `/me` mit und ohne Token, CORS.
 - Von Hand mit der echten PostgreSQL-Datenbank ausprobiert: richtiges Passwort, unbekannte E-Mail, `/me`, 5 falsche Passwörter → Sperre, Zeilen im Audit-Log.
+
+## 6. Das Panel nutzt diese API
+Läuft der Prototyp auf diesem Computer (`localhost`), fragt er zuerst `/api/v1/system/info`, ob das Backend läuft:
+
+| Backend | Text unter dem Anmelde-Button | Anmeldung |
+|---|---|---|
+| läuft | 🟢 *Mit dem Server verbunden – Anmeldung über die echte Datenbank* | über `POST /auth/login`: falsches Passwort, Sperre nach 5 Versuchen und Audit-Log sind echt |
+| läuft nicht, oder Panel über GitHub Pages geöffnet | ⚪ *Demo-Modus – mit Beispielkonten* | mit den Beispielkonten in der Seite, wie bisher |
+
+- Das Token bleibt im Browser (nur im Tab oder mit *Angemeldet bleiben* auf dem Gerät) und wird beim Abmelden gelöscht. Eine gemerkte Anmeldung wird nur wiederhergestellt, solange `/auth/me` das Token annimmt (8 Stunden).
+- **CORS:** Der Browser lässt das Panel (Port 8767) die API (Port 8080) nur aufrufen, weil die API diese Adresse in `vetispilot.cors.allowed-origins` erlaubt (`CORS_ALLOWED_ORIGINS` in `.env`). Jede andere Adresse bekommt 403. Zwei Tests prüfen das.
+- Der Rest des Panels arbeitet noch mit Beispieldaten; die Bildschirme wechseln nach und nach zur API.
