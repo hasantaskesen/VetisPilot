@@ -45,5 +45,25 @@ Mit PostgreSQL ausprobiert: neue Bestellung → 201 · dieselbe noch einmal → 
 - `ChannelOrderServiceTest` – 9 Tests: E1 Signatur und Alter, unbekannter Kanal, neue Bestellung mit Katalogpreis, E2 bekannte Nummer, E3 geschlossene Filiale, unbekanntes Produkt, zusammengefasste Zeilen und E4-Warnungen.
 - `ChannelOrderControllerTest` – 4 Tests: kein Anmelde-Token nötig, 201 / 200 / 401 / 400.
 
-## 5. Noch nicht
-Geteilte Bestellungen über 20 L (US-46) und Rabattpreise (PD-18) kommen mit ihrem eigenen API-Teil; Statusmeldungen *unterwegs* / *zugestellt* vom Kanal (US-11) nutzen dieselbe Signatur.
+## 5. Bestellungen über 20 Liter werden sofort geteilt
+Ein Kurier trägt höchstens **20 L** ([PD-08, US-46](../analysis/06-prototype-decisions.de.md)). Eine größere Bestellung wird **beim Eingang** geteilt, von der reinen Klasse [`CourierSplit`](../../backend/src/main/java/com/vetispilot/channel/CourierSplit.java) – mit denselben Schritten wie im Prototyp:
+
+1. Zahl der Teile = Liter gesamt ÷ 20, aufgerundet;
+2. eine Produktzeile bleibt ganz in einem Teil; nur eine Zeile, die allein über 20 L hat, wird in kuriergroße Stücke geteilt;
+3. die Stücke gehen größte zuerst an den Teil, der am wenigsten trägt, so werden die Liter gleichmäßig verteilt; passt eines nicht, kommt ein Teil dazu.
+
+Jeder Teil ist eine eigene Zeile mit **derselben Kanalnummer**: Teil 1 (`split_part = 1`), Teile 2, 3 … zeigen auf Teil 1 (`split_parent_id`). Jeder Teil hat eigene Zeilen, Summe und Verlauf, wird getrennt kommissioniert und fährt mit einem eigenen Kurier. Die Bestätigung nennt die Zahl der Teile (`"parts": 2`); dieselbe Bestellung noch einmal gesendet antwortet weiter mit `duplicate` (der eindeutige Schlüssel aus Migration V2 zählt Teil 1).
+
+Mit dem Beispiel aus der Doku ausprobiert:
+```powershell
+java tools/SendChannelOrder.java HTGO HT-10510 2 BEV-003:3 HSH-006:1 BEV-006:4 DRY-001:4 SNK-001:2
+```
+| Teil | Zeilen | Liter | Summe |
+|---|---|---|---|
+| 1 | 3 × Wasser 5 L, 2 × Chips | 19,2 L | 9,55 € |
+| 2 | Toilettenpapier, 4 × Cola, 4 × Milch | 17,4 L | 16,71 € |
+
+Im Panel erscheinen beide Zeilen mit *(automatisch geteilte Bestellung · Teil 1 / 2)*. Tests: `CourierSplitTest` (5: beide Beispiele der Doku, eine Zeile allein zu groß, nichts geht verloren, nie über 20 L) und ein weiterer Fall in `ChannelOrderServiceTest`.
+
+## 6. Noch nicht
+Rabattpreise (PD-18) kommen mit der Rabatt-API; Statusmeldungen *unterwegs* / *zugestellt* vom Kanal (US-11) nutzen dieselbe Signatur.

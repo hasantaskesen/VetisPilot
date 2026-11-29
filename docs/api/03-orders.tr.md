@@ -51,4 +51,4 @@ Sunucu modunda ([API 01 §6](01-login.tr.md)) sipariş ekranları örnek sipari�
 Tarayıcıda denendi: Nadia giriş yaptı → PowerShell'den gönderilen HT-10501 dahil 6 bekleyen HTGO siparişi → panel açıkken GK-55140 gönderildi → 5 saniye içinde bant → *Kabul et* → veritabanı: `PICKING`, geçmişte *Nadia Brenner*.
 
 ## 6. Sonraki bölümler
-Kanallardan imzalı sipariş alma tamam ([API 04](04-channel-orders.tr.md)). Sırada: tutar korumalı ve poşetli *Hazır* (US-10, US-44, US-45), arama kurallarıyla iptal (US-12) ve bölünen siparişler (US-46) – sonra panel her adımı sunucuya kaydeder.
+Kanallardan imzalı sipariş alma tamam ([API 04](04-channel-orders.tr.md)). Sırada: tutar korumalı ve poşetli *Hazır* (US-10, US-44, US-45), arama kurallarıyla iptal (US-12) – [API 05](05-ready-and-calls.tr.md) ve [API 06](06-cancel.tr.md) ile tamamlandı; bölünen siparişler [API 04 §5](04-channel-orders.tr.md) içinde.

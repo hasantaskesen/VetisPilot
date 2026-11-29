@@ -45,5 +45,25 @@ PostgreSQL'de denendi: yeni sipariş → 201 · aynı sipariş tekrar → 200 `d
 - `ChannelOrderServiceTest` – 9 test: E1 imza ve süre, bilinmeyen kanal, katalog fiyatlı yeni sipariş, E2 bilinen numara, E3 kapalı şube, bilinmeyen ürün, birleşen satırlar ve E4 uyarıları.
 - `ChannelOrderControllerTest` – 4 test: giriş token'ı gerekmez, 201 / 200 / 401 / 400.
 
-## 5. Henüz yok
-20 L üstü bölünen siparişler (US-46) ve indirimli fiyatlar (PD-18) kendi API bölümleriyle gelecek; kanaldan gelen *yolda* / *teslim edildi* mesajları (US-11) aynı imzayı kullanacak.
+## 5. 20 litreyi aşan siparişler hemen bölünür
+Bir kurye en fazla **20 L** taşır ([PD-08, US-46](../analysis/06-prototype-decisions.tr.md)). Daha büyük bir sipariş **geldiği anda** bölünür; bunu saf [`CourierSplit`](../../backend/src/main/java/com/vetispilot/channel/CourierSplit.java) sınıfı prototiptekiyle aynı adımlarla yapar:
+
+1. parça sayısı = toplam litre ÷ 20, yukarı yuvarlanır;
+2. bir ürün satırı tek bir parçada bütün kalır; sadece tek başına 20 L'yi aşan bir satır kurye büyüklüğünde parçalara ayrılır;
+3. parçalar büyükten küçüğe, o an en az taşıyan kısma gider; böylece litreler eşit dağılır; sığmayan olursa bir kısım daha eklenir.
+
+Her kısım **aynı kanal numarasıyla** ayrı bir satırdır: 1. kısım (`split_part = 1`), 2., 3. … kısımlar 1. kısma bağlanır (`split_parent_id`). Her kısmın kendi satırları, toplamı ve geçmişi vardır, ayrı toplanır ve kendi kuryesiyle gider. Onay kaç kısım olduğunu söyler (`"parts": 2`); aynı sipariş tekrar gönderilirse yine `duplicate` döner (V2 migration'ının tekil anahtarı 1. kısmı sayar).
+
+Belgedeki örnekle denendi:
+```powershell
+java tools/SendChannelOrder.java HTGO HT-10510 2 BEV-003:3 HSH-006:1 BEV-006:4 DRY-001:4 SNK-001:2
+```
+| Kısım | Satırlar | Litre | Toplam |
+|---|---|---|---|
+| 1 | 3 × 5 L su, 2 × cips | 19,2 L | 9,55 € |
+| 2 | tuvalet kâğıdı, 4 × kola, 4 × süt | 17,4 L | 16,71 € |
+
+Panelde iki satır da *(Otomatik bölünmüş sipariş · 1. / 2. kısım)* etiketiyle görünür. Testler: `CourierSplitTest` (5: belgedeki iki örnek, tek başına çok büyük satır, hiçbir şey kaybolmaz, asla 20 L üstü yok) ve `ChannelOrderServiceTest`'te bir durum daha.
+
+## 6. Henüz yok
+İndirimli fiyatlar (PD-18) indirim API'siyle gelecek; kanaldan *yolda* / *teslim edildi* mesajları (US-11) aynı imzayı kullanacak.

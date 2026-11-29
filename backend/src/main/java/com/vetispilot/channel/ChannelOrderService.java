@@ -42,7 +42,8 @@ public class ChannelOrderService {
                                 @Size(max = 500) String customerNote) { }
 
     /** The confirmation the channel gets back. warnings e.g. ["OUT_OF_STOCK:DRY-003"] */
-    public record Receipt(long orderId, String orderNo, String status, boolean duplicate, List<String> warnings) { }
+    /** parts: how many couriers the order needs (1 = not split); orderId is the first part */
+    public record Receipt(long orderId, String orderNo, String status, boolean duplicate, int parts, List<String> warnings) { }
 
     private final ChannelOrderRepository repo;
     private final ChannelProperties props;
@@ -87,7 +88,7 @@ public class ChannelOrderService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "UNKNOWN_CHANNEL", "Unknown channel: " + channelCode));
         var known = repo.find(channelId, in.orderNo());
         if (known.isPresent()) {
-            return new Receipt(known.get().id(), in.orderNo(), known.get().status(), true, List.of());
+            return new Receipt(known.get().id(), in.orderNo(), known.get().status(), true, repo.partCount(channelId, in.orderNo()), List.of());
         }
         var branch = repo.branch(in.branchId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "UNKNOWN_BRANCH", "Unknown branch: " + in.branchId()));
@@ -108,10 +109,10 @@ public class ChannelOrderService {
         }
 
         List<String> warnings = new ArrayList<>();
-        BigDecimal total = BigDecimal.ZERO;
+        List<CourierSplit.Item> items = new ArrayList<>();
         for (var e : qty.entrySet()) {
             var p = products.get(e.getKey());
-            total = total.add(p.price().multiply(BigDecimal.valueOf(e.getValue())));
+            items.add(new CourierSplit.Item(p.sku(), e.getValue(), p.volumeL()));
             if (p.stock() < e.getValue()) {
                 warnings.add("OUT_OF_STOCK:" + p.sku());
             }
@@ -120,12 +121,27 @@ public class ChannelOrderService {
             }
         }
 
-        long orderId = repo.insertOrder(channelId, in.orderNo(), branch.id(), total,
-                in.customerNote() == null || in.customerNote().isBlank() ? null : in.customerNote().trim());
-        qty.forEach((sku, q) -> repo.insertItem(orderId, products.get(sku).id(), q, products.get(sku).price()));
-        repo.addReceivedHistory(orderId);
-        audit.log(null, "ORDER_RECEIVED", "ORDER", orderId, ip, "{\"channel\":\"" + channelCode + "\"}");
-        return new Receipt(orderId, in.orderNo(), "PENDING", false, warnings);
+        // more than 20 litres: one row per courier, all with the channel's order number (PD-08, US-46)
+        List<CourierSplit.Part> parts = CourierSplit.split(items);
+        boolean split = parts.size() > 1;
+        String note = in.customerNote() == null || in.customerNote().isBlank() ? null : in.customerNote().trim();
+        Long firstId = null;
+        for (int k = 0; k < parts.size(); k++) {
+            var part = parts.get(k);
+            BigDecimal total = part.items().stream()
+                    .map(i -> products.get(i.sku()).price().multiply(BigDecimal.valueOf(i.quantity())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            long id = repo.insertOrder(channelId, in.orderNo(), branch.id(), total, note,
+                    split ? k + 1 : null, split && k > 0 ? firstId : null);
+            if (firstId == null) {
+                firstId = id;
+            }
+            part.items().forEach(i -> repo.insertItem(id, products.get(i.sku()).id(), i.quantity(), products.get(i.sku()).price()));
+            repo.addReceivedHistory(id);
+            audit.log(null, "ORDER_RECEIVED", "ORDER", id, ip, "{\"channel\":\"" + channelCode + "\""
+                    + (split ? ",\"part\":" + (k + 1) + ",\"of\":" + parts.size() + ",\"litres\":" + part.volumeL() : "") + "}");
+        }
+        return new Receipt(firstId, in.orderNo(), "PENDING", false, parts.size(), warnings);
     }
 
     /** Used when two copies of the same order arrived at the very same moment and the database refused the second. */
@@ -133,6 +149,6 @@ public class ChannelOrderService {
     public Receipt existing(String channelCode, String orderNo) {
         short channelId = repo.channelId(channelCode).orElseThrow();
         var known = repo.find(channelId, orderNo).orElseThrow();
-        return new Receipt(known.id(), orderNo, known.status(), true, List.of());
+        return new Receipt(known.id(), orderNo, known.status(), true, repo.partCount(channelId, orderNo), List.of());
     }
 }

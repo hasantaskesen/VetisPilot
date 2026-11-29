@@ -43,7 +43,7 @@ class ChannelOrderControllerTest {
     void newOrderGives201WithoutALoginToken() throws Exception {
         when(service.verify(eq("HTGO"), eq("1"), eq("abc"), eq(BODY), anyString())).thenReturn("HTGO");
         when(service.receive(eq("HTGO"), any(), anyString()))
-                .thenReturn(new ChannelOrderService.Receipt(50L, "HT-1", "PENDING", false, List.of()));
+                .thenReturn(new ChannelOrderService.Receipt(50L, "HT-1", "PENDING", false, 1, List.of()));
 
         send(BODY).andExpect(status().isCreated()).andExpect(jsonPath("$.orderId").value(50));
     }
@@ -52,7 +52,7 @@ class ChannelOrderControllerTest {
     void knownOrderGives200AndDuplicateTrue() throws Exception {
         when(service.verify(any(), any(), any(), any(), any())).thenReturn("HTGO");
         when(service.receive(eq("HTGO"), any(), anyString()))
-                .thenReturn(new ChannelOrderService.Receipt(50L, "HT-1", "PENDING", true, List.of()));
+                .thenReturn(new ChannelOrderService.Receipt(50L, "HT-1", "PENDING", true, 1, List.of()));
 
         send(BODY).andExpect(status().isOk()).andExpect(jsonPath("$.duplicate").value(true));
     }

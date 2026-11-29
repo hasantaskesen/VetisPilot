@@ -51,4 +51,4 @@ In server mode ([API 01 §6](01-login.md)) the order screens show the **real ord
 Tried in the browser: Nadia logged in → 6 waiting HTGO orders incl. HT-10501 sent from PowerShell → GK-55140 sent while the panel was open → banner within 5 seconds → *Accept* → database: `PICKING`, history *Nadia Brenner*.
 
 ## 6. Next parts
-Signed orders from the channels are done ([API 04](04-channel-orders.md)). Still to come: *Ready* with amount protection and bags (US-10, US-44, US-45), cancellation with the call rules (US-12) and split orders (US-46) – then the panel saves every step on the server.
+Signed orders from the channels are done ([API 04](04-channel-orders.md)). Still to come: *Ready* with amount protection and bags (US-10, US-44, US-45), cancellation with the call rules (US-12) – done in [API 05](05-ready-and-calls.md) and [API 06](06-cancel.md); split orders in [API 04 §5](04-channel-orders.md).

@@ -51,7 +51,7 @@ class ChannelOrderServiceTest {
         when(repo.channelId("HTGO")).thenReturn(Optional.of((short) 1));
         when(repo.find((short) 1, "HT-1")).thenReturn(Optional.empty());
         when(repo.branch(2L)).thenReturn(Optional.of(new ChannelOrderRepository.Branch(2L, true, 1L)));
-        when(repo.insertOrder(anyShort(), anyString(), anyLong(), any(), any())).thenReturn(50L);
+        when(repo.insertOrder(anyShort(), anyString(), anyLong(), any(), any(), any(), any())).thenReturn(50L, 51L, 52L);
     }
 
     // ---------- signature (E1) ----------
@@ -86,14 +86,14 @@ class ChannelOrderServiceTest {
     @Test
     void newOrderIsSavedAsPendingWithTheCatalogPrice() {
         when(repo.products(eq(2L), eq(1L), eq((short) 1), any())).thenReturn(List.of(
-                new ChannelOrderRepository.Product(7L, "DRY-001", new BigDecimal("1.29"), 39, false)));
+                new ChannelOrderRepository.Product(7L, "DRY-001", new BigDecimal("1.29"), new BigDecimal("1.05"), 39, false)));
 
         var receipt = service.receive("HTGO", order("HT-1", item("dry-001", 2)), "ip");
 
         assertThat(receipt.duplicate()).isFalse();
         assertThat(receipt.status()).isEqualTo("PENDING");
         assertThat(receipt.warnings()).isEmpty();
-        verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("2.58"), null);   // blank note is not stored
+        verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("2.58"), null, null, null);   // blank note is not stored, not split
         verify(repo).insertItem(50L, 7L, 2, new BigDecimal("1.29"));
         verify(repo).addReceivedHistory(50L);
         verify(audit).log(isNull(), eq("ORDER_RECEIVED"), eq("ORDER"), eq(50L), eq("ip"), any());
@@ -107,7 +107,7 @@ class ChannelOrderServiceTest {
 
         assertThat(receipt.duplicate()).isTrue();
         assertThat(receipt.status()).isEqualTo("PICKING");
-        verify(repo, never()).insertOrder(anyShort(), anyString(), anyLong(), any(), any());
+        verify(repo, never()).insertOrder(anyShort(), anyString(), anyLong(), any(), any(), any(), any());
     }
 
     @Test
@@ -122,18 +122,41 @@ class ChannelOrderServiceTest {
         when(repo.products(anyLong(), anyLong(), anyShort(), any())).thenReturn(List.of());
         assertThatThrownBy(() -> service.receive("HTGO", order("HT-1", item("NOPE-1", 1)), "ip"))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("UNKNOWN_PRODUCT"));
-        verify(repo, never()).insertOrder(anyShort(), anyString(), anyLong(), any(), any());
+        verify(repo, never()).insertOrder(anyShort(), anyString(), anyLong(), any(), any(), any(), any());
     }
 
     @Test
     void sameProductTwiceBecomesOneLineAndMissingStockIsFlagged() {
         when(repo.products(anyLong(), anyLong(), anyShort(), any())).thenReturn(List.of(
-                new ChannelOrderRepository.Product(9L, "DRY-003", new BigDecimal("1.29"), 3, false),
-                new ChannelOrderRepository.Product(12L, "SNK-001", new BigDecimal("1.79"), 49, true)));
+                new ChannelOrderRepository.Product(9L, "DRY-003", new BigDecimal("1.29"), new BigDecimal("0.55"), 3, false),
+                new ChannelOrderRepository.Product(12L, "SNK-001", new BigDecimal("1.79"), new BigDecimal("1.80"), 49, true)));
 
         var receipt = service.receive("HTGO", order("HT-1", item("DRY-003", 2), item("DRY-003", 2), item("SNK-001", 1)), "ip");
 
         verify(repo).insertItem(50L, 9L, 4, new BigDecimal("1.29"));
         assertThat(receipt.warnings()).containsExactly("OUT_OF_STOCK:DRY-003", "CLOSED_IN_CHANNEL:SNK-001");
+    }
+
+    @Test
+    void orderOverTwentyLitresIsSavedAsOnePartPerCourier() {
+        // HT-10485 of the docs: 36.6 L → part 1 water + chips (19.2 L), part 2 toilet paper, cola, milk (17.4 L)
+        when(repo.products(anyLong(), anyLong(), anyShort(), any())).thenReturn(List.of(
+                new ChannelOrderRepository.Product(3L, "BEV-003", new BigDecimal("1.99"), new BigDecimal("5.20"), 23, false),
+                new ChannelOrderRepository.Product(15L, "HSH-006", new BigDecimal("3.99"), new BigDecimal("9.00"), 110, false),
+                new ChannelOrderRepository.Product(4L, "BEV-006", new BigDecimal("1.89"), new BigDecimal("1.05"), 41, false),
+                new ChannelOrderRepository.Product(7L, "DRY-001", new BigDecimal("1.29"), new BigDecimal("1.05"), 39, false),
+                new ChannelOrderRepository.Product(12L, "SNK-001", new BigDecimal("1.79"), new BigDecimal("1.80"), 49, false)));
+
+        var receipt = service.receive("HTGO", order("HT-1", item("BEV-003", 3), item("HSH-006", 1), item("BEV-006", 4),
+                item("DRY-001", 4), item("SNK-001", 2)), "ip");
+
+        assertThat(receipt.parts()).isEqualTo(2);
+        assertThat(receipt.orderId()).isEqualTo(50L);
+        // part 1: 3 × 1.99 + 2 × 1.79 = 9.55 €; part 2 points to part 1: 3.99 + 4 × 1.89 + 4 × 1.29 = 16.71 €
+        verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("9.55"), null, 1, null);
+        verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("16.71"), null, 2, 50L);
+        verify(repo).insertItem(50L, 3L, 3, new BigDecimal("1.99"));
+        verify(repo).insertItem(51L, 15L, 1, new BigDecimal("3.99"));
+        verify(repo).addReceivedHistory(51L);
     }
 }

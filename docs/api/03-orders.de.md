@@ -51,4 +51,4 @@ Im Server-Modus ([API 01 §6](01-login.de.md)) zeigen die Bestellbildschirme die
 Im Browser ausprobiert: Nadia angemeldet → 6 offene HTGO-Bestellungen inkl. HT-10501 aus PowerShell → GK-55140 gesendet, während das Panel offen war → Banner innerhalb von 5 Sekunden → *Annehmen* → Datenbank: `PICKING`, Verlauf *Nadia Brenner*.
 
 ## 6. Nächste Teile
-Signierte Bestellungen von den Kanälen sind fertig ([API 04](04-channel-orders.de.md)). Noch offen: *Fertig* mit Betragsschutz und Tüten (US-10, US-44, US-45), Stornierung mit den Anrufregeln (US-12) und geteilte Bestellungen (US-46) – dann speichert das Panel jeden Schritt auf dem Server.
+Signierte Bestellungen von den Kanälen sind fertig ([API 04](04-channel-orders.de.md)). Noch offen: *Fertig* mit Betragsschutz und Tüten (US-10, US-44, US-45), Stornierung mit den Anrufregeln (US-12) – erledigt in [API 05](05-ready-and-calls.de.md) und [API 06](06-cancel.de.md); geteilte Bestellungen in [API 04 §5](04-channel-orders.de.md).

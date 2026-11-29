@@ -17,7 +17,7 @@ public class ChannelOrderRepository {
     public record Branch(long id, boolean open, long sellerId) { }
 
     /** A product of the branch's seller, with the branch stock and whether the branch closed it in this channel. */
-    public record Product(long id, String sku, BigDecimal price, int stock, boolean closedInChannel) { }
+    public record Product(long id, String sku, BigDecimal price, BigDecimal volumeL, int stock, boolean closedInChannel) { }
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -47,7 +47,7 @@ public class ChannelOrderRepository {
 
     public List<Product> products(long branchId, long sellerId, short channelId, List<String> skus) {
         return jdbc.query("""
-                SELECT p.id, p.sku, p.price, COALESCE(bs.quantity, 0) AS stock,
+                SELECT p.id, p.sku, p.price, p.volume_l, COALESCE(bs.quantity, 0) AS stock,
                        COALESCE(NOT s.on_sale, FALSE) AS closed
                   FROM products p
                   LEFT JOIN branch_stock bs ON bs.branch_id = :branch AND bs.product_id = p.id
@@ -56,16 +56,30 @@ public class ChannelOrderRepository {
                 """, new MapSqlParameterSource().addValue("branch", branchId).addValue("seller", sellerId)
                 .addValue("ch", channelId).addValue("skus", skus),
                 (rs, i) -> new Product(rs.getLong("id"), rs.getString("sku"), rs.getBigDecimal("price"),
-                        rs.getInt("stock"), rs.getBoolean("closed")));
+                        rs.getBigDecimal("volume_l"), rs.getInt("stock"), rs.getBoolean("closed")));
     }
 
-    public long insertOrder(short channelId, String orderNo, long branchId, BigDecimal total, String note) {
+    /**
+     * @param splitPart null for a normal order; 1, 2, 3 … for the parts of a split order
+     * @param parentId  null for a normal order and for part 1; the id of part 1 for the other parts
+     */
+    public long insertOrder(short channelId, String orderNo, long branchId, BigDecimal total, String note,
+                            Integer splitPart, Long parentId) {
         return jdbc.queryForObject("""
-                INSERT INTO orders (channel_id, external_order_no, branch_id, status, total_amount, customer_note)
-                VALUES (:ch, :no, :branch, 'PENDING', :total, :note)
+                INSERT INTO orders (channel_id, external_order_no, branch_id, status, total_amount, customer_note,
+                                    split_part, split_parent_id)
+                VALUES (:ch, :no, :branch, 'PENDING', :total, :note, :part, :parent)
                 RETURNING id
                 """, new MapSqlParameterSource().addValue("ch", channelId).addValue("no", orderNo)
-                .addValue("branch", branchId).addValue("total", total).addValue("note", note), Long.class);
+                .addValue("branch", branchId).addValue("total", total).addValue("note", note)
+                .addValue("part", splitPart).addValue("parent", parentId), Long.class);
+    }
+
+    /** How many rows (parts) an order number has – 1 for an order that was not split. */
+    public int partCount(short channelId, String orderNo) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM orders WHERE channel_id = :ch AND external_order_no = :no",
+                Map.of("ch", channelId, "no", orderNo), Integer.class);
+        return n == null ? 0 : n;
     }
 
     public void insertItem(long orderId, long productId, int quantity, BigDecimal unitPrice) {

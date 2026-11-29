@@ -45,5 +45,25 @@ Tried on PostgreSQL: new order → 201 · same order again → 200 `duplicate` �
 - `ChannelOrderServiceTest` – 9 tests: E1 signature and age, unknown channel, new order with catalog price, E2 known number, E3 closed branch, unknown product, merged lines and E4 warnings.
 - `ChannelOrderControllerTest` – 4 tests: no login token needed, 201 / 200 / 401 / 400.
 
-## 5. Not yet
-Split orders above 20 L (US-46) and discounted prices (PD-18) are applied when they get their own API part; status messages *on the way* / *delivered* from the channel (US-11) follow the same signature.
+## 5. Orders over 20 litres are split at once
+One courier carries at most **20 L** ([PD-08, US-46](../analysis/06-prototype-decisions.md)). A bigger order is split **when it arrives**, by the pure class [`CourierSplit`](../../backend/src/main/java/com/vetispilot/channel/CourierSplit.java) – the same steps as in the prototype:
+
+1. number of parts = total litres ÷ 20, rounded up;
+2. a product line stays whole in one part; only a line that alone is over 20 L is cut into courier-sized pieces;
+3. pieces go biggest first to the part that carries the least, so the litres are shared evenly; if one does not fit, one more part is added.
+
+Every part is its own row with the **same channel number**: part 1 (`split_part = 1`), parts 2, 3 … point to part 1 (`split_parent_id`). Each part has its own lines, total and history, is picked separately and goes with its own courier. The confirmation says how many parts there are (`"parts": 2`); the same order sent again still answers `duplicate` (the unique key of migration V2 counts part 1).
+
+Tried with the example of the docs:
+```powershell
+java tools/SendChannelOrder.java HTGO HT-10510 2 BEV-003:3 HSH-006:1 BEV-006:4 DRY-001:4 SNK-001:2
+```
+| Part | Lines | Litres | Total |
+|---|---|---|---|
+| 1 | 3 × water 5 L, 2 × chips | 19.2 L | 9.55 € |
+| 2 | toilet paper, 4 × cola, 4 × milk | 17.4 L | 16.71 € |
+
+In the panel both rows appear with *(automatically split order · part 1 / 2)*. Tests: `CourierSplitTest` (5: both examples of the docs, one line too big alone, nothing lost, never over 20 L) and one more case in `ChannelOrderServiceTest`.
+
+## 6. Not yet
+Discounted prices (PD-18) come with the discount API; status messages *on the way* / *delivered* from the channel (US-11) will use the same signature.
