@@ -6,7 +6,9 @@
 
 VetisPilot çok kanallı bir sipariş yönetim sistemidir. Bir market ya da restoran, iki (kurgusal) teslimat platformundan, **HTGO Market** ve **GK Market**'ten sipariş alır ve hepsini tek panelden yönetir: siparişler, ürünler, şubeler, iadeler ve satış raporları.
 
-> 🚧 Geliştirme sürüyor – 1. aşama (analiz) tamamlandı, tıklanabilir prototip **v1.0.1** denendi, şu an **2. aşama: Veritabanı tasarımı**.
+> 🚧 Geliştirme sürüyor – analiz tamamlandı, tıklanabilir prototip **v1.0.1** denendi, veritabanı tasarlandı; şu an **backend** yazılıyor (giriş ve ürün API'si hazır).
+
+**▶️ Canlı demo:** [tıklanabilir paneli aç](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – giriş: `nadia.brenner@lindenkorb.example` / `Nadia#2026` (örnek veriler, hiçbir şey kaydedilmez).
 
 ## Planlanan özellikler
 - **Dashboard:** günlük ciro, aktif siparişler, bekleyen iadeler

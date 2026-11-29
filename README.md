@@ -6,7 +6,9 @@
 
 VetisPilot is a multi-channel order management system. A grocery store or restaurant receives orders from two (fictional) delivery platforms, **HTGO Market** and **GK Market**, and manages all of them from a single panel: orders, products, branches, returns and sales reports.
 
-> 🚧 Work in progress – Phase 1 (analysis) done, clickable prototype **v1.0.1** tested, currently in **Phase 2: Database design**.
+> 🚧 Work in progress – analysis done, clickable prototype **v1.0.1** tested, database designed; currently building the **backend** (login and product API done).
+
+**▶️ Live demo:** [open the clickable panel](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – log in with `nadia.brenner@lindenkorb.example` / `Nadia#2026` (sample data, nothing is saved).
 
 ## Planned features
 - **Dashboard:** daily revenue, active orders, pending returns
