@@ -101,7 +101,7 @@ flowchart LR
 - **Ratings (PD-14):** HTGO 4.9 (2304 reviews), GK 4.7 (2026 reviews); every review has 1 – 5 stars for service, taste and delivery. The panel only shows them.
 - **Reports (PD-15):** today's numbers are counted from the order rows themselves, so the home page, the *All* tab and the daily report always match. In the daily view the boxes *Orders, Revenue, Cancellations, Returns* open the list behind the number. Sundays are closed (Germany).
 - **Day / night mode (PD-16):** sun / moon button next to the profile; the choice is remembered on the device.
-- **Discounts (PD-18):** a discount belongs to **one channel** and runs for a set time (minutes, hours, days or weeks). Products whose best-before date is **3 days or less** away are listed automatically, so they are sold instead of thrown away. Rules: at most **70 %**, never below **€0.01**, one discount per product at a time (the highest wins). A new order stores the discounted price (US-14); stopping a discount does not change placed orders. Example: whole milk €1.29 − 30 % = €0.90.
+- **Discounts (PD-18):** a discount belongs to **one channel** and runs for a set time (minutes, hours, days or weeks). Products whose best-before date is **3 days or less** away are listed automatically, so they are sold instead of thrown away. Rules: at most **70 %**, never below **€0.01**, one discount per product at a time (a product already in a running discount is left out of a new one and is shown as "on discount"). A new order stores the discounted price (US-14); stopping a discount does not change placed orders. Example: whole milk €1.29 − 30 % = €0.90.
 
 ## 8. Legal notes
 - **Trademark:** "WhatsApp" may be named to describe the integration; its logo is not used and no partnership is implied.

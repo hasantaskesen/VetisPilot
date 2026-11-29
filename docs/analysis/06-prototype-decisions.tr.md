@@ -101,7 +101,7 @@ flowchart LR
 - **Değerlendirmeler (PD-14):** HTGO 4,9 (2304 yorum), GK 4,7 (2026 yorum); her değerlendirmede servis, lezzet ve teslimat için 1 – 5 yıldız vardır. Panel sadece gösterir.
 - **Raporlar (PD-15):** Bugünün rakamları doğrudan sipariş satırlarından sayılır; bu yüzden ana sayfa, *Tümü* sekmesi ve günlük rapor hep aynıdır. Günlük görünümde *Sipariş, Ciro, İptaller, İadeler* kutuları rakamın arkasındaki listeyi açar. Pazar günleri kapalı (Almanya).
 - **Gündüz / gece modu (PD-16):** profilin yanında güneş / ay düğmesi; seçim cihazda hatırlanır.
-- **İndirimler (PD-18):** bir indirim **tek bir kanala** aittir ve belirli bir süre (dakika, saat, gün ya da hafta) geçerlidir. Son tüketim tarihine **3 gün veya daha az** kalan ürünler otomatik listelenir; böylece atılmak yerine satılır. Kurallar: en fazla **%70**, fiyat **0,01 €**'nun altına inmez, bir ürüne aynı anda tek indirim (en yüksek olan geçerli). Yeni sipariş indirimli fiyatı saklar (US-14); indirimi durdurmak verilmiş siparişleri değiştirmez. Örnek: tam yağlı süt 1,29 € − %30 = 0,90 €.
+- **İndirimler (PD-18):** bir indirim **tek bir kanala** aittir ve belirli bir süre (dakika, saat, gün ya da hafta) geçerlidir. Son tüketim tarihine **3 gün veya daha az** kalan ürünler otomatik listelenir; böylece atılmak yerine satılır. Kurallar: en fazla **%70**, fiyat **0,01 €**'nun altına inmez, bir ürüne aynı anda tek indirim (devam eden bir indirimdeki ürün yeni indirime alınmaz ve "indirimde" olarak gösterilir). Yeni sipariş indirimli fiyatı saklar (US-14); indirimi durdurmak verilmiş siparişleri değiştirmez. Örnek: tam yağlı süt 1,29 € − %30 = 0,90 €.
 
 ## 8. Yasal notlar
 - **Marka:** Entegrasyonu anlatmak için "WhatsApp" adı kullanılabilir; logo kullanılmaz ve ortaklık izlenimi verilmez.
