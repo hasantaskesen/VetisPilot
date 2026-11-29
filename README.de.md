@@ -33,6 +33,7 @@ VetisPilot ist ein Multi-Channel-Bestellmanagementsystem. Ein Lebensmittelgesch�
 - [API 03 – Bestellungen (Liste, Details, Kommissionierung starten)](docs/api/03-orders.de.md)
 - [API 04 – Signierte Bestellungen von einem Kanal](docs/api/04-channel-orders.de.md)
 - [API 05 – Fertig mit Betragsschutz, Anrufe beim Kunden](docs/api/05-ready-and-calls.de.md)
+- [API 06 – Stornierung durch die Filiale](docs/api/06-cancel.de.md)
 - [Klickbarer Prototyp des Panels](prototype/panel.html) (v1.0.1) – Anmeldung, Bestellungen mit Hinweisen und geteilten Bestellungen, Kommissionierung mit Betragsschutz, Produkte und Verkaufsstatus, Retouren mit QR-Übergabe, Berichte, Bewertungen, Tag-/Nachtmodus (Beispieldaten; Datei im Browser öffnen)
 
 ## Farbsprache des Panels

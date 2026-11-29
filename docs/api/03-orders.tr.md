@@ -46,7 +46,7 @@ Sunucu modunda ([API 01 §6](01-login.tr.md)) sipariş ekranları örnek sipari�
 - Girişten sonra panel bütün siparişleri yükler, sonra her **5 saniyede** bir sorar. Yeni bekleyen bir sipariş – ör. [`tools/SendChannelOrder.java`](../../tools/SendChannelOrder.java) ile gönderilen – kanalın sesini çalar ve *Yeni sipariş var · GK Market* bandını gösterir.
 - Saatler gerçek (Berlin saati); bekleme seviyeleri (*bekliyor, gecikmede, çok gecikmiş*) gerçek geliş anından sayılır.
 - **Kabul et** `POST /orders/{id}/start` çağırır; satır ancak sunucu onay verince *Toplanıyor*a geçer. Bir çalışma arkadaşı daha hızlıysa panel bunu söyler ve yeniden yükler.
-- Sipariş penceresi müşteri notunu gösterir. Aramalar ve *Hazır* da kaydediliyor ([API 05](05-ready-and-calls.tr.md)); sadece *İptal* hâlâ tarayıcıda çalışıyor, pencerede bunu söyleyen bir not var.
+- Sipariş penceresi müşteri notunu gösterir. Aramalar, *Hazır* ve *İptal* de kaydediliyor ([API 05](05-ready-and-calls.tr.md), [API 06](06-cancel.tr.md)).
 
 Tarayıcıda denendi: Nadia giriş yaptı → PowerShell'den gönderilen HT-10501 dahil 6 bekleyen HTGO siparişi → panel açıkken GK-55140 gönderildi → 5 saniye içinde bant → *Kabul et* → veritabanı: `PICKING`, geçmişte *Nadia Brenner*.
 

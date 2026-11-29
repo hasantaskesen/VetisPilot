@@ -98,6 +98,56 @@ public class OrderService {
         return detail(branchId, orderId);
     }
 
+    // ---------- cancellation by the branch (US-12, PD-09) ----------
+
+    /** The reasons the branch is offered; WRONG_ADDRESS and CUSTOMER_CANCELLED come only from the channel. */
+    public static final List<String> BRANCH_REASONS = List.of("BRANCH_OVERLOADED", "CUSTOMER_UNREACHABLE", "ITEM_MISSING");
+    private static final long TWO_MINUTES = 120;
+
+    public record CancelRequest(@NotBlank String reason) { }
+
+    /**
+     * <ul>
+     *   <li>BRANCH_OVERLOADED – at once, no call; counts against the store score</li>
+     *   <li>CUSTOMER_UNREACHABLE – 2 unanswered calls at least 2 minutes apart; does not count</li>
+     *   <li>ITEM_MISSING – 2 calls at least 2 minutes apart, or the customer agreed to cancel; counts</li>
+     *   <li>only PENDING or PICKING orders; from READY on cancelling is not possible (rule A5)</li>
+     * </ul>
+     * The same rules are checked again by the database trigger orders_cancel_guard – two locks on one door.
+     */
+    @Transactional
+    public OrderViews.Detail cancel(long userId, long branchId, long orderId, String reasonIn, String ip) {
+        String reason = reasonIn.trim().toUpperCase(Locale.ROOT);
+        if (!BRANCH_REASONS.contains(reason)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REASON_NOT_ALLOWED",
+                    "The branch can cancel only with " + BRANCH_REASONS + "; wrong address and customer cancellations come from the channel.");
+        }
+        OrderRepository.Head h = repo.head(branchId, orderId).orElseThrow(() -> notFound(orderId));
+        if (!List.of("PENDING", "PICKING").contains(h.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS",
+                    "Order " + h.orderNo() + " is " + h.status() + "; from READY on it cannot be cancelled.");
+        }
+        OrderRepository.CallStats calls = repo.callStats(orderId);
+        if (reason.equals("CUSTOMER_UNREACHABLE")
+                && (calls.noAnswer() < 2 || calls.spanNoAnswerSeconds() < TWO_MINUTES)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CALLS_NEEDED",
+                    "2 unanswered calls at least 2 minutes apart are needed (" + calls.noAnswer() + " logged).");
+        }
+        if (reason.equals("ITEM_MISSING") && !calls.agreedToCancel()
+                && (calls.all() < 2 || calls.spanAllSeconds() < TWO_MINUTES)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CALLS_NEEDED",
+                    "2 calls at least 2 minutes apart, or the customer's consent, are needed (" + calls.all() + " logged).");
+        }
+        if (repo.cancelByBranch(branchId, orderId, reason) == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "WRONG_STATUS", "The order changed in the meantime, please reload.");
+        }
+        repo.addHistory(orderId, h.status(), "CANCELLED", userId, reason);
+        boolean counts = repo.affectsStoreScore(orderId).orElse(false);
+        audit.log(userId, "ORDER_CANCELLED", "ORDER", orderId, ip,
+                "{\"reason\":\"" + reason + "\",\"affectsStoreScore\":" + counts + "}");
+        return detail(branchId, orderId);
+    }
+
     // ---------- ready with amount protection (US-10, US-44, US-45) ----------
 
     /** What the employee picked for one order line. weightKg only for weighed products. */

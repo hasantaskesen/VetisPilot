@@ -146,6 +146,51 @@ public class OrderRepository {
                 rs.getString("customer_answer"), rs.getString("full_name"), instant(rs, "called_at"), rs.getString("note")));
     }
 
+    // ---------- cancellation by the branch (US-12, PD-09) ----------
+
+    /**
+     * What the cancellation rules need to know about the calls of an order.
+     * The spans are the time between the first and the last call (the 2 calls must be at least 2 minutes apart).
+     */
+    public record CallStats(int all, long spanAllSeconds, int noAnswer, long spanNoAnswerSeconds, boolean agreedToCancel) { }
+
+    public CallStats callStats(long orderId) {
+        return jdbc.queryForObject("""
+                SELECT count(*) AS all_calls,
+                       COALESCE(EXTRACT(EPOCH FROM max(called_at) - min(called_at)), 0) AS span_all,
+                       count(*) FILTER (WHERE result = 'NO_ANSWER') AS no_answer,
+                       COALESCE(EXTRACT(EPOCH FROM max(called_at) FILTER (WHERE result = 'NO_ANSWER')
+                                              - min(called_at) FILTER (WHERE result = 'NO_ANSWER')), 0) AS span_no_answer,
+                       bool_or(result = 'REACHED' AND customer_answer = 'AGREED_CANCELLATION') AS agreed
+                  FROM customer_calls WHERE order_id = :o
+                """, Map.of("o", orderId), (rs, i) -> new CallStats(rs.getInt("all_calls"), rs.getLong("span_all"),
+                rs.getInt("no_answer"), rs.getLong("span_no_answer"), rs.getBoolean("agreed")));
+    }
+
+    /**
+     * PENDING / PICKING → CANCELLED by the branch. The database trigger orders_cancel_guard checks the call rules
+     * once more and sets affects_store_score. Returns 1, or 0 if the order is no longer open.
+     */
+    public int cancelByBranch(long branchId, long orderId, String reason) {
+        return jdbc.update("""
+                UPDATE orders SET status = 'CANCELLED', cancelled_by = 'BRANCH', cancel_reason = :reason, updated_at = now()
+                 WHERE id = :id AND branch_id = :branch AND status IN ('PENDING', 'PICKING')
+                """, Map.of("id", orderId, "branch", branchId, "reason", reason));
+    }
+
+    public Optional<Boolean> affectsStoreScore(long orderId) {
+        return jdbc.queryForList("SELECT affects_store_score FROM orders WHERE id = :o", Map.of("o", orderId), Boolean.class)
+                .stream().findFirst();
+    }
+
+    public void addHistory(long orderId, String from, String to, long userId, String note) {
+        jdbc.update("""
+                INSERT INTO order_status_history (order_id, from_status, to_status, source, user_id, note)
+                VALUES (:id, :from, :to, 'USER', :user, :note)
+                """, new MapSqlParameterSource().addValue("id", orderId).addValue("from", from).addValue("to", to)
+                .addValue("user", userId).addValue("note", note));
+    }
+
     // ---------- ready (US-10, US-44, US-45) ----------
 
     /** An order line with what the amount check needs. */

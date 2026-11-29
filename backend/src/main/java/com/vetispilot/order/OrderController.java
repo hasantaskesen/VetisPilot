@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/v1/orders/{id}/start               – start picking: PENDING → PICKING (US-09)
  * POST /api/v1/orders/{id}/calls               – log a call to the customer (US-35)
  * POST /api/v1/orders/{id}/ready               – ready with the amount protection (US-10, US-44, US-45)
+ * POST /api/v1/orders/{id}/cancel              – cancel by the branch with the call rules (US-12)
  *
  * As everywhere, the branch comes from the login token.
  */
@@ -57,6 +58,13 @@ public class OrderController {
     public OrderViews.Detail call(@AuthenticationPrincipal TokenUser who, @PathVariable long id,
                                   @Valid @RequestBody OrderService.CallRequest body) {
         return orders.logCall(who.userId(), branchOf(who), id, body);
+    }
+
+    /** US-12: the branch cancels with a reason, e.g. {"reason":"CUSTOMER_UNREACHABLE"} – the call rules decide. */
+    @PostMapping("/{id}/cancel")
+    public OrderViews.Detail cancel(@AuthenticationPrincipal TokenUser who, @PathVariable long id,
+                                    @Valid @RequestBody OrderService.CancelRequest body, HttpServletRequest request) {
+        return orders.cancel(who.userId(), branchOf(who), id, body.reason(), request.getRemoteAddr());
     }
 
     /** US-10, US-44, US-45: PICKING → READY with the amount protection; the answer is the updated order. */
