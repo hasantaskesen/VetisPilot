@@ -4,13 +4,21 @@
 
 [![CI](https://github.com/hasantaskesen/VetisPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/hasantaskesen/VetisPilot/actions/workflows/ci.yml)
 
-**Multi-Channel Orders** – ein Händler-Panel für Bestellungen aus zwei Lieferkanälen.
+**Multi-Channel Orders** – ein Verkäufer-Panel für Bestellungen aus zwei Lieferkanälen.
 
-VetisPilot ist ein Multi-Channel-Bestellmanagementsystem. Ein Lebensmittelgeschäft oder Restaurant erhält Bestellungen über zwei (fiktive) Lieferplattformen, **HTGO Market** und **GK Market**, und verwaltet sie alle in einem einzigen Panel: Bestellungen, Produkte, Filialen, Retouren und Verkaufsberichte.
+Eine Supermarkt-Filiale bekommt Bestellungen von zwei (fiktiven) Lieferplattformen, **HTGO Market** und **GK Market**, und bearbeitet alle in einem Panel: Bestellungen annehmen und kommissionieren, den Kunden anrufen, große Bestellungen auf Kuriere aufteilen, Retouren per QR-Code zurücknehmen, Rabatte starten und den Verkaufsbericht lesen – auf **Englisch, Deutsch und Türkisch**.
 
-> 🚧 In Arbeit – Analyse abgeschlossen, klickbarer Prototyp **v1.0.1** getestet, Datenbank entworfen; aktuell entsteht das **Backend** (Anmeldung und Produkt-API fertig).
+> ✅ **Version 1.0 – fertig am 3. Dezember 2026.** Von der Analyse bis zur getesteten REST-API mit echter Datenbank, automatischen Tests bei jedem Push und Start mit einem Befehl. Entstanden als Portfolio-Projekt für ein Praktikum in Wirtschaftsinformatik.
 
-**▶️ Live-Demo:** [klickbares Panel öffnen](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – Anmeldung mit `nadia.brenner@lindenkorb.example` / `Nadia#2026` (Beispieldaten, nichts wird gespeichert).
+| Startseite | Verkaufsbericht |
+|---|---|
+| ![Startseite: offene Bestellungen, offene Retouren, Bewertungen und die Zahlen von heute pro Kanal](assets/screenshots/01-home.jpg) | ![Wöchentlicher Verkaufsbericht aus der Datenbank](assets/screenshots/02-report-week.jpg) |
+| **Rabatte** | **Bewertungen** |
+| ![Rabatt für Produkte kurz vor dem Mindesthaltbarkeitsdatum](assets/screenshots/03-discounts.jpg) | ![Bewertungen mit Sterneverteilung und Kriterien](assets/screenshots/04-reviews.jpg) |
+
+*Die Bilder zeigen das Panel auf Englisch; Deutsch und Türkisch sind einen Klick entfernt.*
+
+**▶️ Live-Demo:** [Panel öffnen](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – Anmeldung mit `nadia.brenner@lindenkorb.example` / `Nadia#2026` (Beispieldaten im Browser, nichts wird gespeichert).
 
 ## Auf dem eigenen Rechner starten – ein Befehl
 Braucht nur [Docker Desktop](https://www.docker.com/products/docker-desktop/).
@@ -30,15 +38,55 @@ docker compose up -d --build
 
 Beenden: `docker compose down` · mit leerer Datenbank neu starten: `docker compose down -v`. Eine Kanalbestellung wie eine Lieferplattform senden: `java tools/SendChannelOrder.java HTGO next 2 DRY-001:2` ([Details](docs/api/04-channel-orders.de.md)).
 
-## Geplante Funktionen
-- **Dashboard:** Tagesumsatz, aktive Bestellungen, offene Retouren
-- **Bestellungen:** nach Kanal gefiltert (HTGO / GK), Statusablauf: Offen → In Kommissionierung → Bereit → Unterwegs → Zugestellt (inkl. Stornierung / Retoure)
-- **Produkte:** anlegen, bearbeiten, löschen, Preis, Foto, vorrätig / nicht vorrätig
-- **Filialen & Benutzerprofil**
-- **Berichte:** HTGO-Umsatz, GK-Umsatz, Produktbericht
-- **Admin-Panel:** Händler, Filialen und Benutzer verwalten
-- **Rollen:** Admin, Händler, Filialmitarbeiter
-- **Sprachen:** Benutzeroberfläche auf Englisch, Deutsch und Türkisch
+## Was es kann
+| Bereich | In Version 1.0 |
+|---|---|
+| **Bestellungen aus zwei Kanälen** | mit HMAC-SHA256 signiert, jede Bestellung nur einmal gespeichert (idempotent), Banner und Ton pro Kanal, Wartezeit mit *spät* / *sehr spät* |
+| **Kommissionieren** | annehmen → kommissionieren → *fertig*; Betragsschutz (Gewicht ±10 %, Summe höchstens +15 %, fehlende Artikel nur nach protokolliertem Anruf und Zustimmung des Kunden) |
+| **Geteilte Bestellungen** | eine Bestellung über 20 Liter wird nach Volumen auf 2, 3, 4 … Kuriere verteilt; die Teile werden zusammen storniert |
+| **Stornierung** | Gründe mit Regeln (z. B. *Kunde nicht erreichbar* erst nach zwei Anrufen im Abstand von 2 Minuten); der Kanal meldet *unterwegs*, *zugestellt* oder seine eigene Stornierung |
+| **Retouren** | Anfrage vom Kanal → genehmigen / ablehnen → Kurier zurück in der Filiale → Einmal-**QR-Code** → Erstattung; Teilretouren |
+| **Produkte** | Bestand, Mindesthaltbarkeitsdatum, im Verkauf pro Kanal |
+| **Rabatte** | pro Kanal und Zeit: alle, eine Kategorie, ausgewählte Produkte oder *MHD bald*; höchstens 70 %, ein Rabatt pro Produkt; neue Bestellungen behalten den Rabattpreis |
+| **Berichte** | Tag, Woche, Monat, Jahr in Berliner Zeit; Umsatz, Durchschnittskorb, Stornos, Retouren, Bestseller |
+| **Bewertungen** | Durchschnitt, Sterneverteilung, Service / Geschmack / Lieferung |
+| **Überall** | drei Sprachen, Tag- und Nachtmodus, funktioniert auf dem Handy |
+
+## Wie es gebaut ist
+```mermaid
+flowchart LR
+    CH["Lieferkanäle<br/>HTGO · GK<br/>(simuliert: tools/SendChannelOrder)"] -- "signiertes JSON<br/>HMAC-SHA256" --> API
+    P["Panel<br/>HTML · CSS · JavaScript<br/>EN / DE / TR"] -- "REST + JWT" --> API
+    C["Kurier<br/>(scannt den QR-Code)"] -- "Einmalcode" --> API
+    API["Spring-Boot-API<br/>Java 21 · 29 Endpunkte"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V10<br/>Trigger = 2. Schloss")]
+```
+
+| Schicht | Technologie |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5, Spring Security, reines SQL mit `JdbcTemplate` |
+| Datenbank | PostgreSQL 16, Flyway-Migrationen, Trigger und CHECK-Constraints |
+| Panel | eine HTML-Datei mit CSS und JavaScript, ohne Framework; Beispieldaten ohne Server |
+| Tests | JUnit 5, Mockito, Testcontainers (echtes PostgreSQL), GitHub Actions |
+| Betrieb | Docker Compose: Datenbank, API, nginx |
+
+**Regeln werden doppelt geprüft:** Das Backend lehnt eine falsche Anfrage mit einem klaren Fehlercode ab, und die Datenbank lehnt sie noch einmal per Trigger oder Constraint ab – auch wenn jemand direkt SQL schreibt („zweites Schloss“).
+
+## Qualität
+- **124 Tests** – 117 Unit-Tests und 7 End-to-End-Tests über HTTP gegen ein echtes PostgreSQL in Docker ([Details](docs/api/12-tests-and-ci.de.md))
+- **CI:** jeder Push auf GitHub baut das Projekt und führt alle Tests aus (Badge oben)
+- jeder Endpunkt in drei Sprachen dokumentiert und von Hand mit der echten Datenbank ausprobiert
+
+## Sicherheit
+| Thema | Wie |
+|---|---|
+| Passwörter | BCrypt; nach 5 falschen Passwörtern ist das Konto 15 Minuten gesperrt |
+| Anmeldung | JWT, 8 Stunden gültig; die Filiale kommt immer aus dem Token, nie aus der Anfrage |
+| Kanäle | HMAC-SHA256-Signatur über Zeit + Inhalt, 5-Minuten-Fenster gegen Wiederholungen, Vergleich in konstanter Zeit |
+| QR-Codes | zufällig, einmal gezeigt; gespeichert wird nur der SHA-256; ein Code funktioniert einmal |
+| Geheimnisse | nur in `.env` (nie in Git); `.env.example` zeigt die Namen |
+| Nachvollziehbarkeit | Audit-Log für Anmeldungen, Statuswechsel, Anrufe, Retouren und Rabatte |
+| Netzwerk | Docker-Ports nur auf `127.0.0.1`; CORS nur für das Panel |
+| Datenschutz | Bewertungen zeigen nur Vorname + Initiale; WhatsApp-Nummern werden maskiert (DSGVO) |
 
 ## Dokumentation
 - [01 – Projektumfang](docs/analysis/01-scope.de.md)
@@ -60,7 +108,7 @@ Beenden: `docker compose down` · mit leerer Datenbank neu starten: `docker comp
 - [API 10 – Zeitlich begrenzte Rabatte pro Kanal](docs/api/10-discounts.de.md)
 - [API 11 – Kundenbewertungen](docs/api/11-reviews.de.md)
 - [12 – Tests und Continuous Integration](docs/api/12-tests-and-ci.de.md)
-- [Klickbarer Prototyp des Panels](prototype/panel.html) (v1.0.1) – Anmeldung, Bestellungen mit Hinweisen und geteilten Bestellungen, Kommissionierung mit Betragsschutz, Produkte und Verkaufsstatus, Retouren mit QR-Übergabe, Berichte, Bewertungen, Tag-/Nachtmodus (Beispieldaten; Datei im Browser öffnen)
+- [Das Panel](prototype/panel.html) (v1.0.1) – eine HTML-Datei in drei Sprachen; im Browser mit Beispieldaten, mit der echten Datenbank, wenn das Backend läuft
 
 ## Farbsprache des Panels
 Farben bedeuten immer dasselbe, damit Filialmitarbeitende eine Liste auf einen Blick verstehen – im Tag- und im Nachtmodus.
@@ -74,26 +122,12 @@ Farben bedeuten immer dasselbe, damit Filialmitarbeitende eine Liste auf einen B
 | 🔴 Rot | Jetzt handeln / gesperrt | Bestellung *stark verspätet* (ab 12 Min.), offene Retouren, Betragsgrenze überschritten, Stornierung |
 | ⚪ Grau | Noch nicht möglich | *Stornieren* bevor ein Grund gewählt ist, Schalter aus |
 
-## Technologie
-| Schicht | Technologie |
-|---|---|
-| Backend | Java, Spring Boot (REST API) |
-| Datenbank | PostgreSQL (Docker) |
-| Frontend | React |
-| Kanal-Simulator | Kleiner separater Dienst, der realistische Bestellungen sendet |
-| Infrastruktur | Docker Compose |
-
-## Roadmap
-1. Analyse – Umfang, Rollen, User Stories, Bestellprozess, Bildschirmliste
-2. Datenbankdesign – ER-Diagramm, PostgreSQL in Docker
-3. Backend – Authentifizierung, Produkte, Filialen, Bestellungen, Retouren
-4. Kanal-Simulator – Bestellgenerator für HTGO und GK
-5. Frontend – Login, Dashboard, Bestellungen, Produkte, Berichte
-6. Berichte und Admin-Panel
-7. Abschluss – Docker Compose, Screenshots, Architektur, Sicherheit
-
-## Sicherheit
-Geplant: Passwort-Hashing mit BCrypt, Login per JWT, rollenbasierte Zugriffskontrolle, HMAC-signierte Kanalbestellungen, Eingabevalidierung, Begrenzung von Login-Versuchen, Geheimnisse in `.env`, Audit-Log. Details folgen.
+## Nächste Version
+Im Panel entworfen und klickbar, aber noch nicht auf dem Server:
+- **WhatsApp-Erinnerungen** bei verspäteten Bestellungen an die Mitarbeiter im Dienst (mit Einwilligung, Betriebsrat)
+- **Benutzer- und Filialverwaltung** – Admin-Bereich für Verkäufer, Filialen und Rollen
+- eine **React**-Version des Panels und Produktfotos, die der Verkäufer hochlädt
+- echte Kanalanbindungen statt des Simulators
 
 ---
-*HTGO Market und GK Market sind fiktive Marken, die für dieses Projekt erstellt wurden.*
+*HTGO Market, GK Market und Lindenkorb sind fiktive Marken für dieses Projekt. Alle Personen und Daten sind erfunden.*

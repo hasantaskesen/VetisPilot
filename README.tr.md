@@ -6,11 +6,19 @@
 
 **Multi-Channel Orders** – iki teslimat kanalından gelen siparişler için tek bir satıcı paneli.
 
-VetisPilot çok kanallı bir sipariş yönetim sistemidir. Bir market ya da restoran, iki (kurgusal) teslimat platformundan, **HTGO Market** ve **GK Market**'ten sipariş alır ve hepsini tek panelden yönetir: siparişler, ürünler, şubeler, iadeler ve satış raporları.
+Bir süpermarket şubesi iki (kurgusal) teslimat platformundan, **HTGO Market** ve **GK Market**'ten sipariş alır ve hepsini tek panelden yönetir: siparişi kabul edip toplamak, müşteriyi aramak, büyük siparişleri kuryelere bölmek, iadeleri QR kodla geri almak, indirim başlatmak ve satış raporunu okumak – **İngilizce, Almanca ve Türkçe**.
 
-> 🚧 Geliştirme sürüyor – analiz tamamlandı, tıklanabilir prototip **v1.0.1** denendi, veritabanı tasarlandı; şu an **backend** yazılıyor (giriş ve ürün API'si hazır).
+> ✅ **Sürüm 1.0 – 3 Aralık 2026'da tamamlandı.** Analizden gerçek veritabanlı, test edilmiş bir REST API'ye, her yüklemede otomatik testlere ve tek komutla başlatmaya kadar. Wirtschaftsinformatik stajı için portföy projesi olarak yapıldı.
 
-**▶️ Canlı demo:** [tıklanabilir paneli aç](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – giriş: `nadia.brenner@lindenkorb.example` / `Nadia#2026` (örnek veriler, hiçbir şey kaydedilmez).
+| Ana sayfa | Satış raporu |
+|---|---|
+| ![Ana sayfa: kanal başına aktif siparişler, bekleyen iadeler, puanlar ve bugünün rakamları](assets/screenshots/01-home.jpg) | ![Veritabanından haftalık satış raporu](assets/screenshots/02-report-week.jpg) |
+| **İndirimler** | **Değerlendirmeler** |
+| ![Son tüketim tarihi yaklaşan ürünlere indirim](assets/screenshots/03-discounts.jpg) | ![Yıldız dağılımı ve kriterlerle puanlar](assets/screenshots/04-reviews.jpg) |
+
+*Görseller paneli İngilizce gösteriyor; Almanca ve Türkçe bir tık uzakta.*
+
+**▶️ Canlı demo:** [paneli aç](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – giriş: `nadia.brenner@lindenkorb.example` / `Nadia#2026` (tarayıcıda örnek veriler, hiçbir şey kaydedilmez).
 
 ## Kendi bilgisayarında çalıştır – tek komut
 Sadece [Docker Desktop](https://www.docker.com/products/docker-desktop/) gerekir.
@@ -30,15 +38,55 @@ docker compose up -d --build
 
 Durdur: `docker compose down` · boş veritabanıyla yeniden başlat: `docker compose down -v`. Bir teslimat platformu gibi kanal siparişi gönder: `java tools/SendChannelOrder.java HTGO next 2 DRY-001:2` ([ayrıntılar](docs/api/04-channel-orders.tr.md)).
 
-## Planlanan özellikler
-- **Dashboard:** günlük ciro, aktif siparişler, bekleyen iadeler
-- **Siparişler:** kanala göre filtre (HTGO / GK), durum akışı: Bekliyor → Toplanıyor → Hazır → Yolda → Teslim edildi (iptal / iade dahil)
-- **Ürünler:** ekle, düzenle, sil, fiyat, fotoğraf, stokta var / yok
-- **Şubeler ve kullanıcı profili**
-- **Raporlar:** HTGO satış raporu, GK satış raporu, ürün raporu
-- **Admin paneli:** satıcıları, şubeleri ve kullanıcıları yönetir
-- **Roller:** Admin, Satıcı, Şube çalışanı
-- **Diller:** arayüz İngilizce, Almanca ve Türkçe
+## Neler yapabiliyor
+| Alan | Sürüm 1.0'da |
+|---|---|
+| **İki kanaldan siparişler** | HMAC-SHA256 ile imzalı, her sipariş bir kez kaydedilir (idempotent), kanal başına bant ve ses, *gecikti* / *çok gecikti* ile bekleme süresi |
+| **Toplama** | kabul et → topla → *hazır*; tutar koruması (ağırlık ±%10, toplam en fazla +%15, eksik ürün sadece kayıtlı arama ve müşteri onayından sonra) |
+| **Bölünmüş siparişler** | 20 litreyi aşan sipariş hacme göre 2, 3, 4 … kuryeye bölünür; kısımlar birlikte iptal edilir |
+| **İptal** | kurallı nedenler (örn. *müşteriye ulaşılamadı* sadece 2 dakika arayla iki aramadan sonra); kanal *yolda*, *teslim edildi* ya da kendi iptalini bildirir |
+| **İadeler** | kanaldan talep → onay / red → kurye mağazaya döner → tek kullanımlık **QR kod** → para iadesi; kısmi iade |
+| **Ürünler** | stok, son tüketim tarihi, kanal başına satışta |
+| **İndirimler** | kanal ve süre başına: tümü, bir kategori, seçili ürünler ya da *SKT'si yaklaşanlar*; en fazla %70, ürün başına tek indirim; yeni siparişler indirimli fiyatı saklar |
+| **Raporlar** | Berlin saatine göre gün, hafta, ay, yıl; ciro, ortalama sepet, iptaller, iadeler, en çok satanlar |
+| **Değerlendirmeler** | ortalama, yıldız dağılımı, servis / lezzet / teslimat |
+| **Her yerde** | üç dil, gündüz ve gece modu, telefonda da çalışır |
+
+## Nasıl yapıldı
+```mermaid
+flowchart LR
+    CH["Teslimat kanalları<br/>HTGO · GK<br/>(simülasyon: tools/SendChannelOrder)"] -- "imzalı JSON<br/>HMAC-SHA256" --> API
+    P["Panel<br/>HTML · CSS · JavaScript<br/>EN / DE / TR"] -- "REST + JWT" --> API
+    C["Kurye<br/>(QR kodu okutur)"] -- "tek kullanımlık kod" --> API
+    API["Spring Boot API<br/>Java 21 · 29 uç nokta"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V10<br/>tetikleyiciler = 2. kilit")]
+```
+
+| Katman | Teknoloji |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5, Spring Security, `JdbcTemplate` ile düz SQL |
+| Veritabanı | PostgreSQL 16, Flyway migration'ları, tetikleyiciler ve CHECK kısıtları |
+| Panel | CSS ve JavaScript'li tek bir HTML dosyası, framework yok; sunucu olmadan örnek verilerle |
+| Testler | JUnit 5, Mockito, Testcontainers (gerçek PostgreSQL), GitHub Actions |
+| Çalıştırma | Docker Compose: veritabanı, API, nginx |
+
+**Kurallar iki kez kontrol edilir:** backend yanlış bir isteği açık bir hata koduyla reddeder, veritabanı da bir tetikleyici ya da kısıtla bir kez daha reddeder – biri doğrudan SQL yazsa bile ("ikinci kilit").
+
+## Kalite
+- **124 test** – 117 birim testi ve Docker'daki gerçek PostgreSQL'e karşı HTTP üzerinden 7 uçtan uca test ([ayrıntılar](docs/api/12-tests-and-ci.tr.md))
+- **CI:** GitHub'a her yükleme projeyi derler ve bütün testleri çalıştırır (en üstteki rozet)
+- her uç nokta üç dilde belgelendi ve gerçek veritabanında elle denendi
+
+## Güvenlik
+| Konu | Nasıl |
+|---|---|
+| Şifreler | BCrypt; 5 yanlış şifreden sonra hesap 15 dakika kilitlenir |
+| Giriş | JWT, 8 saat geçerli; şube her zaman token'dan gelir, asla istekten değil |
+| Kanallar | zaman + içerik üzerinde HMAC-SHA256 imza, tekrar saldırısına karşı 5 dakikalık pencere, sabit sürede karşılaştırma |
+| QR kodlar | rastgele, bir kez gösterilir; sadece SHA-256'sı saklanır; bir kod bir kez çalışır |
+| Gizli anahtarlar | sadece `.env`'de (asla Git'te değil); `.env.example` adlarını gösterir |
+| İzlenebilirlik | girişler, durum değişiklikleri, aramalar, iadeler ve indirimler için denetim kaydı |
+| Ağ | Docker portları sadece `127.0.0.1`'de; CORS sadece panel için |
+| Gizlilik | değerlendirmelerde sadece ad + soyadın baş harfi; WhatsApp numaraları maskelenir (DSGVO) |
 
 ## Dokümantasyon
 - [01 – Kapsam](docs/analysis/01-scope.tr.md)
@@ -60,7 +108,7 @@ Durdur: `docker compose down` · boş veritabanıyla yeniden başlat: `docker co
 - [API 10 – Kanal başına süreli indirimler](docs/api/10-discounts.tr.md)
 - [API 11 – Müşteri değerlendirmeleri](docs/api/11-reviews.tr.md)
 - [12 – Testler ve sürekli entegrasyon (CI)](docs/api/12-tests-and-ci.tr.md)
-- [Panelin tıklanabilir prototipi](prototype/panel.html) (v1.0.1) – giriş, uyarılı ve bölünebilen siparişler, tutar korumalı toplama, ürünler ve satış durumu, QR ile iade teslim alma, raporlar, değerlendirmeler, gündüz / gece modu (örnek veriler; dosyayı tarayıcıda aç)
+- [Panel](prototype/panel.html) (v1.0.1) – üç dilde tek bir HTML dosyası; tarayıcıda örnek verilerle, backend çalışırken gerçek veritabanıyla
 
 ## Paneldeki renklerin dili
 Renkler her yerde aynı anlama gelir; böylece şube çalışanı bir listeyi tek bakışta anlar – gündüz ve gece modunda.
@@ -74,26 +122,12 @@ Renkler her yerde aynı anlama gelir; böylece şube çalışanı bir listeyi te
 | 🔴 Kırmızı | Hemen harekete geç / engellendi | Sipariş *çok gecikmiş* (12+ dk), bekleyen iadeler, tutar sınırı aşıldı, iptal |
 | ⚪ Gri | Henüz mümkün değil | Neden seçilmeden *İptal et*, kapalı anahtar |
 
-## Teknoloji
-| Katman | Teknoloji |
-|---|---|
-| Backend | Java, Spring Boot (REST API) |
-| Veritabanı | PostgreSQL (Docker) |
-| Frontend | React |
-| Kanal simülatörü | Gerçekçi siparişler gönderen küçük, ayrı bir servis |
-| Altyapı | Docker Compose |
-
-## Yol haritası
-1. Analiz – kapsam, roller, user story'ler, sipariş süreci, ekran listesi
-2. Veritabanı tasarımı – ER diyagramı, Docker'da PostgreSQL
-3. Backend – giriş, ürünler, şubeler, siparişler, iadeler
-4. Kanal simülatörü – HTGO ve GK sipariş üreticisi
-5. Frontend – giriş, dashboard, siparişler, ürünler, raporlar
-6. Raporlar ve admin paneli
-7. Toparlama – Docker Compose, ekran görüntüleri, mimari, güvenlik
-
-## Güvenlik
-Planlanan: BCrypt ile şifre hash'leme, JWT ile giriş, rol bazlı erişim, HMAC imzalı kanal siparişleri, girdi doğrulama, giriş denemesi sınırı, gizli bilgiler `.env` dosyasında, audit log. Ayrıntılar eklenecek.
+## Sonraki sürüm
+Panelde tasarlandı ve tıklanabilir, ama henüz sunucuda değil:
+- geciken siparişlerde vardiyadaki çalışanlara **WhatsApp hatırlatmaları** (onayla, Betriebsrat)
+- **Kullanıcı ve şube yönetimi** – satıcılar, şubeler ve roller için yönetici paneli
+- panelin **React** sürümü ve satıcının yüklediği ürün fotoğrafları
+- simülatör yerine gerçek kanal bağlantıları
 
 ---
-*HTGO Market ve GK Market bu proje için oluşturulmuş kurgusal markalardır.*
+*HTGO Market, GK Market ve Lindenkorb bu proje için uydurulmuş kurgusal markalardır. Bütün kişiler ve veriler hayalidir.*
