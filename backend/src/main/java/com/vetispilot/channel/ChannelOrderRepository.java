@@ -95,4 +95,40 @@ public class ChannelOrderRepository {
                 VALUES (:o, NULL, 'PENDING', 'CHANNEL')
                 """, Map.of("o", orderId));
     }
+
+    // ---------- status messages from the channel (US-11, US-12) ----------
+
+    /** One row of a channel order: the order itself, or one part of a split order. */
+    public record Row(long id, Integer splitPart, String status) { }
+
+    public List<Row> rows(short channelId, String orderNo) {
+        return jdbc.query("""
+                SELECT id, split_part, status FROM orders
+                 WHERE channel_id = :ch AND external_order_no = :no
+                 ORDER BY COALESCE(split_part, 1)
+                """, Map.of("ch", channelId, "no", orderNo),
+                (rs, i) -> new Row(rs.getLong("id"), rs.getObject("split_part", Integer.class), rs.getString("status")));
+    }
+
+    /** READY → ON_THE_WAY or ON_THE_WAY → DELIVERED, only if the row still has the expected status. */
+    public int moveStatus(long id, String from, String to) {
+        return jdbc.update("UPDATE orders SET status = :to, updated_at = now() WHERE id = :id AND status = :from",
+                Map.of("id", id, "from", from, "to", to));
+    }
+
+    /** The customer cancelled in the channel app (or the address is wrong); the trigger sets affects_store_score = false. */
+    public int cancelByChannel(long id, String reason) {
+        return jdbc.update("""
+                UPDATE orders SET status = 'CANCELLED', cancelled_by = 'CHANNEL', cancel_reason = :reason, updated_at = now()
+                 WHERE id = :id AND status IN ('PENDING', 'PICKING')
+                """, Map.of("id", id, "reason", reason));
+    }
+
+    public void addChannelHistory(long orderId, String from, String to, String note) {
+        jdbc.update("""
+                INSERT INTO order_status_history (order_id, from_status, to_status, source, note)
+                VALUES (:o, :from, :to, 'CHANNEL', :note)
+                """, new MapSqlParameterSource().addValue("o", orderId).addValue("from", from).addValue("to", to)
+                .addValue("note", note));
+    }
 }

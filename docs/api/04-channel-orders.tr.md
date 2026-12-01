@@ -70,4 +70,4 @@ java tools/SendChannelOrder.java HTGO HT-10510 2 BEV-003:3 HSH-006:1 BEV-006:4 D
 Panelde iki satır da *(Otomatik bölünmüş sipariş · 1. / 2. kısım)* etiketiyle görünür. Testler: `CourierSplitTest` (5: belgedeki iki örnek, tek başına çok büyük satır, hiçbir şey kaybolmaz, asla 20 L üstü yok) ve `ChannelOrderServiceTest`'te bir durum daha.
 
 ## 6. Henüz yok
-İndirimli fiyatlar (PD-18) indirim API'siyle gelecek; kanaldan *yolda* / *teslim edildi* mesajları (US-11) aynı imzayı kullanacak.
+İndirimli fiyatlar (PD-18) indirim API'siyle gelecek; kanaldan gelen durum mesajları: [API 07](07-channel-status.tr.md).

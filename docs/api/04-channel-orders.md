@@ -70,4 +70,4 @@ java tools/SendChannelOrder.java HTGO HT-10510 2 BEV-003:3 HSH-006:1 BEV-006:4 D
 In the panel both rows appear with *(automatically split order · part 1 / 2)*. Tests: `CourierSplitTest` (5: both examples of the docs, one line too big alone, nothing lost, never over 20 L) and one more case in `ChannelOrderServiceTest`.
 
 ## 6. Not yet
-Discounted prices (PD-18) come with the discount API; status messages *on the way* / *delivered* from the channel (US-11) will use the same signature.
+Discounted prices (PD-18) come with the discount API; status messages from the channel: [API 07](07-channel-status.md).

@@ -70,4 +70,4 @@ java tools/SendChannelOrder.java HTGO HT-10510 2 BEV-003:3 HSH-006:1 BEV-006:4 D
 Im Panel erscheinen beide Zeilen mit *(automatisch geteilte Bestellung · Teil 1 / 2)*. Tests: `CourierSplitTest` (5: beide Beispiele der Doku, eine Zeile allein zu groß, nichts geht verloren, nie über 20 L) und ein weiterer Fall in `ChannelOrderServiceTest`.
 
 ## 6. Noch nicht
-Rabattpreise (PD-18) kommen mit der Rabatt-API; Statusmeldungen *unterwegs* / *zugestellt* vom Kanal (US-11) nutzen dieselbe Signatur.
+Rabattpreise (PD-18) kommen mit der Rabatt-API; Statusmeldungen vom Kanal: [API 07](07-channel-status.de.md).

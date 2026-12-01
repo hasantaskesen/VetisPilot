@@ -20,6 +20,9 @@ import javax.crypto.spec.SecretKeySpec;
  *   java tools/SendChannelOrder.java HTGO next 2 DRY-001:2 BAK-003:1              (next free number, e.g. HT-10524)
  *   java tools/SendChannelOrder.java GK GK-55130 2 SWT-001:3 --note "Ring twice"
  *   java tools/SendChannelOrder.java HTGO next 2 DRY-001:1 --wrong-signature      (must be refused)
+ *   java tools/SendChannelOrder.java status HTGO HT-10510 2 ON_THE_WAY --courier "Ali D."   (courier picked up part 2)
+ *   java tools/SendChannelOrder.java status HTGO HT-10510 2 DELIVERED
+ *   java tools/SendChannelOrder.java status GK GK-55161 - CANCELLED --reason CUSTOMER_CANCELLED
  *
  * Arguments: channel, order number (or "next"), branch id, then sku:quantity pairs.
  * "next" and "products" read the local database through Docker (container vetispilot-db) – a helper for testing.
@@ -35,8 +38,13 @@ public class SendChannelOrder {
                      WHERE p.status = 'ACTIVE' ORDER BY p.volume_l DESC, p.sku"""));
             return;
         }
+        if (args.length >= 5 && args[0].equalsIgnoreCase("status")) {
+            sendStatus(args);
+            return;
+        }
         if (args.length < 4) {
             System.out.println("Usage: java tools/SendChannelOrder.java <HTGO|GK> <orderNo|next> <branchId> <SKU:qty>... [--note text] [--wrong-signature]");
+            System.out.println("       java tools/SendChannelOrder.java status <HTGO|GK> <orderNo> <part|-> <ON_THE_WAY|DELIVERED|CANCELLED> [--courier name] [--reason CUSTOMER_CANCELLED|WRONG_ADDRESS]");
             System.out.println("       java tools/SendChannelOrder.java products");
             return;
         }
@@ -59,13 +67,43 @@ public class SendChannelOrder {
         String body = "{\"orderNo\":\"" + orderNo + "\",\"branchId\":" + branchId + ",\"items\":[" + String.join(",", items) + "]"
                 + (note == null ? "" : ",\"customerNote\":\"" + note.replace("\"", "'") + "\"") + "}";
 
+        send(channel, "orders", body, wrongSignature);
+    }
+
+    /**
+     * The channel reports what happened (US-11, US-12), e.g.
+     *   status HTGO HT-10510 2 ON_THE_WAY --courier "Ali D."     (part 2 of a split order)
+     *   status HTGO HT-10490 - DELIVERED
+     *   status GK GK-55161 - CANCELLED --reason CUSTOMER_CANCELLED
+     */
+    private static void sendStatus(String[] args) throws Exception {
+        String channel = args[1].toUpperCase(java.util.Locale.ROOT);
+        String part = args[3].equals("-") ? null : args[3];
+        String courier = null;
+        String reason = null;
+        for (int i = 5; i < args.length; i++) {
+            if (args[i].equals("--courier") && i + 1 < args.length) {
+                courier = args[++i];
+            } else if (args[i].equals("--reason") && i + 1 < args.length) {
+                reason = args[++i];
+            }
+        }
+        String body = "{\"orderNo\":\"" + args[2] + "\"" + (part == null ? "" : ",\"part\":" + Integer.parseInt(part))
+                + ",\"status\":\"" + args[4].toUpperCase(java.util.Locale.ROOT) + "\""
+                + (reason == null ? "" : ",\"reason\":\"" + reason + "\"")
+                + (courier == null ? "" : ",\"courierName\":\"" + courier.replace("\"", "'") + "\"") + "}";
+        send(channel, "status", body, false);
+    }
+
+    /** Signs the body with the channel key from .env and posts it to /api/v1/channels/{channel}/{path}. */
+    private static void send(String channel, String path, String body, boolean wrongSignature) throws Exception {
         String key = readEnv("CHANNEL_SECRET_" + channel);
         String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec((wrongSignature ? key + "x" : key).getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         String signature = HexFormat.of().formatHex(mac.doFinal((timestamp + "." + body).getBytes(StandardCharsets.UTF_8)));
 
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:8080/api/v1/channels/" + channel + "/orders"))
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:8080/api/v1/channels/" + channel + "/" + path))
                 .header("Content-Type", "application/json")
                 .header("X-VP-Timestamp", timestamp)
                 .header("X-VP-Signature", signature)
