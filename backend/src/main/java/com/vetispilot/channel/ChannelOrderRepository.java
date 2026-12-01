@@ -17,7 +17,13 @@ public class ChannelOrderRepository {
     public record Branch(long id, boolean open, long sellerId) { }
 
     /** A product of the branch's seller, with the branch stock and whether the branch closed it in this channel. */
-    public record Product(long id, String sku, BigDecimal price, BigDecimal volumeL, int stock, boolean closedInChannel) { }
+    /** {@code price} = the price the customer pays now in this channel (after a running discount, US-14). */
+    public record Product(long id, String sku, BigDecimal price, BigDecimal volumeL, int stock, boolean closedInChannel,
+                          Long discountId) {
+        public Product(long id, String sku, BigDecimal price, BigDecimal volumeL, int stock, boolean closedInChannel) {
+            this(id, sku, price, volumeL, stock, closedInChannel, null);
+        }
+    }
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -48,15 +54,24 @@ public class ChannelOrderRepository {
     public List<Product> products(long branchId, long sellerId, short channelId, List<String> skus) {
         return jdbc.query("""
                 SELECT p.id, p.sku, p.price, p.volume_l, COALESCE(bs.quantity, 0) AS stock,
-                       COALESCE(NOT s.on_sale, FALSE) AS closed
+                       COALESCE(NOT s.on_sale, FALSE) AS closed, d.id AS discount_id,
+                       CASE WHEN d.id IS NULL THEN p.price
+                            ELSE GREATEST(0.01, ROUND(GREATEST(CASE d.type WHEN 'PERCENT' THEN p.price * (1 - LEAST(d.value, 70) / 100)
+                                                                         ELSE p.price - d.value END, p.price * 0.30), 2)) END AS pay_price
                   FROM products p
                   LEFT JOIN branch_stock bs ON bs.branch_id = :branch AND bs.product_id = p.id
                   LEFT JOIN product_channel_status s ON s.branch_id = :branch AND s.product_id = p.id AND s.channel_id = :ch
+                  -- a running discount of this branch and channel (at most one per product, PD-18 / V8)
+                  LEFT JOIN LATERAL (SELECT dd.id, dd.type, dd.value FROM discount_products dp JOIN discounts dd ON dd.id = dp.discount_id
+                                      WHERE dp.product_id = p.id AND dd.branch_id = :branch AND dd.channel_id = :ch
+                                        AND dd.stopped_at IS NULL AND dd.starts_at <= now() AND dd.ends_at > now()
+                                      ORDER BY dd.id LIMIT 1) d ON TRUE
                  WHERE p.seller_id = :seller AND p.status = 'ACTIVE' AND p.sku IN (:skus)
                 """, new MapSqlParameterSource().addValue("branch", branchId).addValue("seller", sellerId)
                 .addValue("ch", channelId).addValue("skus", skus),
-                (rs, i) -> new Product(rs.getLong("id"), rs.getString("sku"), rs.getBigDecimal("price"),
-                        rs.getBigDecimal("volume_l"), rs.getInt("stock"), rs.getBoolean("closed")));
+                (rs, i) -> new Product(rs.getLong("id"), rs.getString("sku"), rs.getBigDecimal("pay_price"),
+                        rs.getBigDecimal("volume_l"), rs.getInt("stock"), rs.getBoolean("closed"),
+                        rs.getObject("discount_id") == null ? null : rs.getLong("discount_id")));
     }
 
     /**
@@ -82,11 +97,13 @@ public class ChannelOrderRepository {
         return n == null ? 0 : n;
     }
 
-    public void insertItem(long orderId, long productId, int quantity, BigDecimal unitPrice) {
+    /** {@code discountId} = the discount that gave the price, null for the list price. */
+    public void insertItem(long orderId, long productId, int quantity, BigDecimal unitPrice, Long discountId) {
         jdbc.update("""
-                INSERT INTO order_items (order_id, product_id, quantity, unit_price)
-                VALUES (:o, :p, :q, :price)
-                """, Map.of("o", orderId, "p", productId, "q", quantity, "price", unitPrice));
+                INSERT INTO order_items (order_id, product_id, quantity, unit_price, discount_id)
+                VALUES (:o, :p, :q, :price, :discount)
+                """, new MapSqlParameterSource().addValue("o", orderId).addValue("p", productId).addValue("q", quantity)
+                .addValue("price", unitPrice).addValue("discount", discountId));
     }
 
     public void addReceivedHistory(long orderId) {

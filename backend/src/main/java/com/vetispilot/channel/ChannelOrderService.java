@@ -136,7 +136,10 @@ public class ChannelOrderService {
             if (firstId == null) {
                 firstId = id;
             }
-            part.items().forEach(i -> repo.insertItem(id, products.get(i.sku()).id(), i.quantity(), products.get(i.sku()).price()));
+            part.items().forEach(i -> {
+                var p = products.get(i.sku());
+                repo.insertItem(id, p.id(), i.quantity(), p.price(), p.discountId());
+            });
             repo.addReceivedHistory(id);
             audit.log(null, "ORDER_RECEIVED", "ORDER", id, ip, "{\"channel\":\"" + channelCode + "\""
                     + (split ? ",\"part\":" + (k + 1) + ",\"of\":" + parts.size() + ",\"litres\":" + part.volumeL() : "") + "}");

@@ -255,5 +255,6 @@ Testing the clickable prototype (v1.0.1) brought new rules. They are in the seco
 | new `reviews` | 1 – 5 stars for service, taste, delivery | PD-14 |
 | new `discounts`, `discount_products`, `order_items.discount_id` | time-limited discounts per channel, at most 70 %; the order line stores which discount gave its price | PD-18 |
 | **V6:** new version of `orders_cancel_guard` | the calls of **all parts** of a split order count together, so the parts can be cancelled together ([`V6__cancel_split_order_together.sql`](../../backend/src/main/resources/db/migration/V6__cancel_split_order_together.sql)) | PD-08, PD-09 |
+| **V8:** trigger `discount_products_one_running` | a product can be in only **one running discount** per branch and channel ([`V8__one_running_discount_per_product.sql`](../../backend/src/main/resources/db/migration/V8__one_running_discount_per_product.sql)) |
 
 All rules were checked with test data in a rolled-back transaction (e.g. one call is not enough to cancel, a QR code is refused while the courier is on the way, an 80 % discount is refused).

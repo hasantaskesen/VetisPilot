@@ -94,7 +94,7 @@ class ChannelOrderServiceTest {
         assertThat(receipt.status()).isEqualTo("PENDING");
         assertThat(receipt.warnings()).isEmpty();
         verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("2.58"), null, null, null);   // blank note is not stored, not split
-        verify(repo).insertItem(50L, 7L, 2, new BigDecimal("1.29"));
+        verify(repo).insertItem(50L, 7L, 2, new BigDecimal("1.29"), null);
         verify(repo).addReceivedHistory(50L);
         verify(audit).log(isNull(), eq("ORDER_RECEIVED"), eq("ORDER"), eq(50L), eq("ip"), any());
     }
@@ -133,7 +133,7 @@ class ChannelOrderServiceTest {
 
         var receipt = service.receive("HTGO", order("HT-1", item("DRY-003", 2), item("DRY-003", 2), item("SNK-001", 1)), "ip");
 
-        verify(repo).insertItem(50L, 9L, 4, new BigDecimal("1.29"));
+        verify(repo).insertItem(50L, 9L, 4, new BigDecimal("1.29"), null);
         assertThat(receipt.warnings()).containsExactly("OUT_OF_STOCK:DRY-003", "CLOSED_IN_CHANNEL:SNK-001");
     }
 
@@ -155,8 +155,8 @@ class ChannelOrderServiceTest {
         // part 1: 3 × 1.99 + 2 × 1.79 = 9.55 €; part 2 points to part 1: 3.99 + 4 × 1.89 + 4 × 1.29 = 16.71 €
         verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("9.55"), null, 1, null);
         verify(repo).insertOrder((short) 1, "HT-1", 2L, new BigDecimal("16.71"), null, 2, 50L);
-        verify(repo).insertItem(50L, 3L, 3, new BigDecimal("1.99"));
-        verify(repo).insertItem(51L, 15L, 1, new BigDecimal("3.99"));
+        verify(repo).insertItem(50L, 3L, 3, new BigDecimal("1.99"), null);
+        verify(repo).insertItem(51L, 15L, 1, new BigDecimal("3.99"), null);
         verify(repo).addReceivedHistory(51L);
     }
 }

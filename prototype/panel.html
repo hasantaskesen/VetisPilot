@@ -2138,6 +2138,66 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       })
       .catch(function () {});
   }
+  // ---------- discounts from the API (server mode) ----------
+  // The server keeps the discounts; the panel copies them into DISCOUNTS so the price tags, the order lines and the
+  // discount page keep working. Each server discount carries its fixed product list ("fixed").
+  var serverDiscounts = false;
+  var SCOPE_TO_API = {ALL:"ALL", CAT:"CATEGORY", SKUS:"PRODUCTS", MHD:"BEST_BEFORE"}, SCOPE_FROM_API = {ALL:"ALL", CATEGORY:"CAT", PRODUCTS:"SKUS", BEST_BEFORE:"MHD"};
+  function syncDiscounts() {
+    if (!apiOnline || !apiToken) return Promise.resolve(false);
+    return Promise.all(["HTGO", "GK"].map(function (c) {
+      return apiFetch("/discounts?channel=" + c, {token: apiToken}).then(function (r) {
+        if (r.status === 401) { sessionExpired(); throw new Error("401"); }
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      });
+    })).then(function (lists) {
+      DISCOUNTS.length = 0;
+      lists[0].concat(lists[1]).forEach(function (v) {
+        var fixed = {}; v.skus.forEach(function (s) { fixed[s] = true; });
+        var scope = SCOPE_FROM_API[v.scope];
+        DISCOUNTS.push({id:"S" + v.id, apiId:v.id, ch:v.channel.toLowerCase(), scope:scope, cat:v.category, fixed:fixed,
+                        skus:scope === "SKUS" || scope === "MHD" ? fixed : null, type:v.type === "PERCENT" ? "PCT" : "EUR",
+                        value:Number(v.value), start:Date.parse(v.startsAt), end:Date.parse(v.stoppedAt || v.endsAt),
+                        stopped:!!v.stoppedAt, by:v.createdBy});
+      });
+      serverDiscounts = true;
+      return true;
+    }).catch(function () { return false; });
+  }
+  function discountCall(path, body) {
+    return apiFetch(path, {method:"POST", token:apiToken, body:body})
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return {status:r.status, body:b}; }); });
+  }
+  function startDiscountOnServer(ch, fs, value, amount) {
+    var fd = formDisc(fs), skus = fd.skus ? Object.keys(fd.skus).filter(function (k) { return fd.skus[k]; }) : null;
+    discountCall("/discounts", {channel:ch.toUpperCase(), scope:SCOPE_TO_API[fs.scope], category:fs.scope === "CAT" ? fs.cat : null,
+                               skus:skus, type:fs.type === "PCT" ? "PERCENT" : "AMOUNT", value:value,
+                               minutes:Math.round(amount * UNIT_MS[fs.unit] / 60000)})
+      .then(function (res) {
+        if (res.status === 201) return syncDiscounts().then(function () {
+          render();
+          var nd = DISCOUNTS.filter(function (x) { return x.apiId === res.body.discount.id; })[0];
+          toast(t("discStarted").replace("{d}", nd ? discLabel(nd) : "").replace("{ch}", CH[ch].name));
+        });
+        if (res.status === 401) { sessionExpired(); return; }
+        var e = res.body.error;
+        toast(e === "INVALID_VALUE" || e === "INVALID_DURATION" ? t("discErrValue").replace("{m}", MAX_PCT)
+            : e === "ALL_IN_DISCOUNT" ? t("discErrAllBusy") : e === "NO_PRODUCTS" || e === "NO_PRODUCTS_CHOSEN" ? t("discErrNone") : t("serverError"));
+        if (e === "ALL_IN_DISCOUNT") syncDiscounts().then(render);   // someone else was faster: show their discount
+      })
+      .catch(function () { toast(t("serverError")); });
+  }
+  function stopDiscountOnServer(id) {
+    var d = DISCOUNTS.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    discountCall("/discounts/" + d.apiId + "/stop")
+      .then(function (res) {
+        if (res.status === 401) { sessionExpired(); return; }
+        syncDiscounts().then(function () { render(); toast(t(res.status === 200 ? "discStopped" : "serverError")); });
+      })
+      .catch(function () { toast(t("serverError")); });
+  }
   function periodChip(period) {
     var today = new Date(), from = new Date(); from.setDate(from.getDate() - 6);
     if (period === "day") return t("chipDay") + " · " + fmtDate(today, {weekday:"long", day:"numeric", month:"long", year:"numeric"});
@@ -2205,11 +2265,12 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     {id:"D2", ch:"gk", scope:"CAT", cat:"SWT", type:"PCT", value:15, start:t0 - 3 * 3600000, end:t0 + 2 * 86400000}
   ];
   function discMatches(d, sku) {
+    if (d.fixed) return !!d.fixed[sku];             // server mode: the products were fixed by the server when it started
     if (d.except && d.except[sku]) return false;   // was already in another running discount when this one started
     if (d.scope === "ALL") return true;
     if (d.scope === "CAT") return P[sku].cat === d.cat;
     if (d.scope === "SKUS") return !!(d.skus && d.skus[sku]);
-    return daysLeft(sku) <= MHD_DAYS && (!d.skus || !!d.skus[sku]);
+    return daysLeft(sku) >= 0 && daysLeft(sku) <= MHD_DAYS && (!d.skus || !!d.skus[sku]);
   }
   function discActive(d) { var n = Date.now(); return !d.stopped && d.start <= n && n < d.end; }
   function discPrice(price, d) {
@@ -2238,7 +2299,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   // the form keeps its state per channel while you switch pages
   var discForm = {htgo:null, gk:null}, discCh = "htgo";
   function df(ch) { return discForm[ch] || (discForm[ch] = {scope:"MHD", cat:"DRY", skus:{}, mhdOff:{}, type:"PCT", value:"30", unit:"h", amount:"2", q:""}); }
-  function mhdAll() { return Object.keys(P).filter(function (s) { return P[s].stock > 0 && daysLeft(s) <= MHD_DAYS; }); }
+  function mhdAll() { return Object.keys(P).filter(function (s) { return P[s].stock > 0 && daysLeft(s) >= 0 && daysLeft(s) <= MHD_DAYS; }); }   // already past the date = not sold at all
   function formDisc(f) {
     // best-before list: every product is ticked at first; un-ticked ones stay out of the discount
     var skus = f.skus;
@@ -2518,6 +2579,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     if (apiOnline && apiToken) syncProducts()
       .then(function (ok) { if (ok) toast(t("productsLoaded")); return syncOrders(false); })   // products first: order lines need them
       .then(function () { return syncReturns(); })
+      .then(function () { return syncDiscounts(); })
       .then(function () { render(); startOrderPoll(); });
   }
   function logout() {
@@ -2616,6 +2678,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     if (d.dstart) {
       var fs = df(d.dstart), dv = parseNum(fs.value) || 0, amt = parseInt(fs.amount, 10) || 0, tg = formTargets(fs, d.dstart), bz = formBusy(fs, d.dstart);
       if (dv <= 0 || (fs.type === "PCT" && dv > MAX_PCT) || amt <= 0) { toast(t("discErrValue").replace("{m}", MAX_PCT)); return; }
+      if (serverDiscounts) { startDiscountOnServer(d.dstart, fs, dv, amt); return; }   // the server checks the same rules again
       if (!tg.length) { toast(t(bz.length ? "discErrAllBusy" : "discErrNone")); return; }
       var fsk = formDisc(fs).skus, dskus = null, except = null;
       if (fsk) { dskus = {}; Object.keys(fsk).forEach(function (k) { if (fsk[k]) dskus[k] = true; }); }
@@ -2625,6 +2688,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       toast(t("discStarted").replace("{d}", discLabel(nd)).replace("{ch}", CH[d.dstart].name));
       return;
     }
+    if (d.dstop && serverDiscounts) { stopDiscountOnServer(d.dstop); return; }
     if (d.dstop) { DISCOUNTS.forEach(function (x) { if (x.id === d.dstop) { x.stopped = true; x.end = Math.min(x.end, Date.now()); } }); render(); toast(t("discStopped")); return; }
     if (d.period) { reportPeriod[d.ch] = d.period; render(); return; }
     if (d.kpi) { reportList[d.ch] = reportList[d.ch] === d.kpi ? null : d.kpi; render(); var lst = document.querySelector(".kpi-list"); if (lst) lst.scrollIntoView({behavior:"smooth", block:"nearest"}); return; }
@@ -2885,6 +2949,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     render();
     // server mode: the product screens fetch fresh data each time they are opened
     if (serverData && /^#(products|sale)$/.test(location.hash)) syncProducts().then(function (ok) { if (ok) render(); });
+    if (serverDiscounts && /^#(discounts|products|sale)/.test(location.hash)) syncDiscounts().then(function (ok) { if (ok) render(); });
   });
 
   // ---------- products from the API (server mode) ----------
