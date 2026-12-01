@@ -2913,7 +2913,9 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     apiSend("/orders/" + o.apiId + "/cancel", {reason: reason})
       .then(function (res) {
         if (res.status === 200) {
-          var n = splitParts(o).length;
+          var fam = splitParts(o), n = fam.length;
+          // the server cancels every open part together (API 06) – show that at once, even if the reload below fails
+          fam.forEach(function (x) { if (x !== o && (x.status === "PENDING" || x.status === "PICKING")) { x.status = "CANCELLED"; x.reason = reason; } });
           orderFromDetail(res.body, o); o.serverError = null; currentTab[o.ch] = "CANCELLED";
           render(); toast(t(n > 1 ? "cancelledSplitToast" : "cancelledToast").replace("{r}", t("CR_" + o.reason)).replace("{n}", n));
           if (n > 1) syncOrders(false).then(function () { render(); });   // the other parts were cancelled on the server too
