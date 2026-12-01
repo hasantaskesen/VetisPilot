@@ -56,6 +56,8 @@ Tıklanabilir prototip [prototype/panel.html](../../prototype/panel.html) (sür�
 | HT-10485 (36,6 L) | 3× 5 L su, 2× cips → 19,2 L | tuvalet kâğıdı, 4× kola, 4× süt → 17,4 L |
 | GK-55124 (32,3 L) | 2× 5 L su, 4× süt, 2× domates → 17,0 L | tuvalet kâğıdı, 6× portakal suyu → 15,3 L |
 
+**Karar (01.12.2026): ürün satırları bütün kalır, bunun için bir kurye daha gerekse bile.** Örnek HT-10525: 2 × tuvalet kâğıdı (18 L), 3 × 5 L su (15,6 L), 3 × süt ve 2 × kola (5,25 L) = 38,85 L. Litre olarak iki kurye yeterdi, ama sadece süt iki kuryeye paylaştırılırsa. Kural her ürünü tek kuryede tutar, bu yüzden sipariş **3 kuryeyle** gider (18 L · 15,6 L · 5,25 L). Hacme göre bir sipariş 2, 3, 4 ya da daha fazla kuryeyle gidebilir; müşteri aynı ürünü asla iki kuryeden almaz.
+
 ## 4. Şubenin iptal etmesi (PD-09)
 [04 – Sipariş Süreci §9](04-order-process.tr.md) içindeki tablonun yerine geçer.
 

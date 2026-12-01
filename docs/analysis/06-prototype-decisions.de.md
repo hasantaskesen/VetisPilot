@@ -56,6 +56,8 @@ Mit dem klickbaren Prototyp [prototype/panel.html](../../prototype/panel.html) (
 | HT-10485 (36,6 L) | 3× Wasser 5 L, 2× Chips → 19,2 L | Toilettenpapier, 4× Cola, 4× Milch → 17,4 L |
 | GK-55124 (32,3 L) | 2× Wasser 5 L, 4× Milch, 2× Tomaten → 17,0 L | Toilettenpapier, 6× Orangensaft → 15,3 L |
 
+**Entscheidung (01.12.2026): Zeilen bleiben ganz, auch wenn dafür ein Kurier mehr nötig ist.** Beispiel HT-10525: 2 × Toilettenpapier (18 L), 3 × Wasser 5 L (15,6 L), 3 × Milch und 2 × Cola (5,25 L) = 38,85 L. Nach Litern würden zwei Kuriere reichen, aber nur, wenn die Milch auf zwei Kuriere verteilt würde. Die Regel lässt jedes Produkt bei einem Kurier, deshalb fährt die Bestellung mit **3 Kurieren** (18 L · 15,6 L · 5,25 L). Je nach Volumen fährt eine Bestellung mit 2, 3, 4 oder mehr Kurieren; der Kunde bekommt dasselbe Produkt nie von zwei Kurieren.
+
 ## 4. Stornierung durch die Filiale (PD-09)
 Ersetzt die Tabelle in [04 – Bestellprozess §9](04-order-process.de.md).
 

@@ -56,6 +56,8 @@ The clickable prototype [prototype/panel.html](../../prototype/panel.html) (vers
 | HT-10485 (36.6 L) | 3× water 5 L, 2× chips → 19.2 L | toilet paper, 4× cola, 4× milk → 17.4 L |
 | GK-55124 (32.3 L) | 2× water 5 L, 4× milk, 2× tomatoes → 17.0 L | toilet paper, 6× orange juice → 15.3 L |
 
+**Decision (01.12.2026): lines stay whole, even if that needs one more courier.** Example HT-10525: 2 × toilet paper (18 L), 3 × water 5 L (15.6 L), 3 × milk and 2 × cola (5.25 L) = 38.85 L. In litres two couriers would be enough, but only if the milk were shared between two couriers. The rule keeps every product with one courier, so the order goes with **3 couriers** (18 L · 15.6 L · 5.25 L). Depending on the volume an order can go with 2, 3, 4 or more couriers; the customer never gets the same product from two couriers.
+
 ## 4. Cancellation by the branch (PD-09)
 This replaces the table in [04 – Order Process §9](04-order-process.md).
 
