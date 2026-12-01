@@ -36,6 +36,7 @@ VetisPilot is a multi-channel order management system. A grocery store or restau
 - [API 06 – Cancellation by the branch](docs/api/06-cancel.md)
 - [API 07 – Status messages from the channel](docs/api/07-channel-status.md)
 - [API 08 – Returns, QR handover and refund](docs/api/08-returns.md)
+- [API 09 – Sales report and home page numbers](docs/api/09-reports.md)
 - [Clickable prototype of the panel](prototype/panel.html) (v1.0.1) – login, orders with alerts and split orders, picking with amount protection, products and sale status, returns with QR handover, reports, reviews, day / night mode (sample data; open the file in a browser)
 
 ## Colour language of the panel

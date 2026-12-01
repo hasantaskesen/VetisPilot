@@ -838,6 +838,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       openReport:"Rapor", chipDay:"Bugün", chipWeek:"Son 7 gün", chipMonth:"Bu ay", chipYear:"Bu yıl", period_day:"Günlük", period_week:"Haftalık", period_month:"Aylık", period_year:"Yıllık",
       chart_day:"Saatlik sipariş sayısı (bugün)", chart_week:"Günlük sipariş sayısı (son 7 gün)", chart_month:"Günlük sipariş sayısı (bu ay)", chart_year:"Aylık sipariş sayısı (bu yıl)",
       tableTitle:"Ayrıntı tablosu", colPeriod_day:"Saat", colPeriod_week:"Gün", colPeriod_month:"Gün", colPeriod_year:"Ay", total:"Toplam", closedSunday:"Kapalı (pazar)", topProductsP:"En çok satanlar", soFar:"şu ana kadar",
+      noSalesYet:"Bu dönemde henüz satış yok.", reportNoteServer:"Sunucu modu: tüm rakamlar veritabanındaki gerçek siparişlerden gelir (bölünmüş sipariş bir kez sayılır, ciro iptal edilmemiş siparişlerin son tutarıdır). Almanya'da süpermarketler pazar günü kapalıdır.",
       reportNote:"Prototip: bugünün rakamları paneldeki canlı siparişlerden gelir, önceki günler örnek verilerdir. Almanya'da süpermarketler pazar günü kapalıdır.",
       refundDone:"{a} müşterinin kartına geri ödendi · {time}", refundNote:"Para iadesi, iade kabul edildiği anda {ch} üzerinden otomatik olarak yapılır.", refundPill:"Para iadesi yapıldı",
       reviews:"Değerlendirmeler", reviewsCount:"{n} değerlendirme", reviewsShort:"yorum",
@@ -915,6 +916,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       openReport:"Bericht", chipDay:"Heute", chipWeek:"Letzte 7 Tage", chipMonth:"Dieser Monat", chipYear:"Dieses Jahr", period_day:"Täglich", period_week:"Wöchentlich", period_month:"Monatlich", period_year:"Jährlich",
       chart_day:"Bestellungen pro Stunde (heute)", chart_week:"Bestellungen pro Tag (letzte 7 Tage)", chart_month:"Bestellungen pro Tag (dieser Monat)", chart_year:"Bestellungen pro Monat (dieses Jahr)",
       tableTitle:"Detailtabelle", colPeriod_day:"Uhrzeit", colPeriod_week:"Tag", colPeriod_month:"Tag", colPeriod_year:"Monat", total:"Gesamt", closedSunday:"Geschlossen (Sonntag)", topProductsP:"Meistverkauft", soFar:"bisher",
+      noSalesYet:"In diesem Zeitraum noch keine Verkäufe.", reportNoteServer:"Server-Modus: Alle Zahlen kommen aus den echten Bestellungen in der Datenbank (eine geteilte Bestellung zählt einmal, Umsatz ist der Endbetrag nicht stornierter Bestellungen). In Deutschland haben Supermärkte sonntags geschlossen.",
       reportNote:"Prototyp: Die Zahlen von heute kommen aus den Live-Bestellungen im Panel, frühere Tage sind Beispieldaten. In Deutschland haben Supermärkte sonntags geschlossen.",
       refundDone:"{a} auf die Karte des Kunden zurückerstattet · {time}", refundNote:"Die Erstattung läuft automatisch über {ch}, sobald die Retoure angenommen ist.", refundPill:"Erstattet",
       reviews:"Bewertungen", reviewsCount:"{n} Bewertungen", reviewsShort:"Bewertungen",
@@ -992,6 +994,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       openReport:"Report", chipDay:"Today", chipWeek:"Last 7 days", chipMonth:"This month", chipYear:"This year", period_day:"Daily", period_week:"Weekly", period_month:"Monthly", period_year:"Yearly",
       chart_day:"Orders per hour (today)", chart_week:"Orders per day (last 7 days)", chart_month:"Orders per day (this month)", chart_year:"Orders per month (this year)",
       tableTitle:"Detail table", colPeriod_day:"Hour", colPeriod_week:"Day", colPeriod_month:"Day", colPeriod_year:"Month", total:"Total", closedSunday:"Closed (Sunday)", topProductsP:"Best sellers", soFar:"so far",
+      noSalesYet:"No sales in this period yet.", reportNoteServer:"Server mode: all numbers come from the real orders in the database (a split order counts once, revenue is the final amount of orders that were not cancelled). In Germany supermarkets are closed on Sundays.",
       reportNote:"Prototype: today's numbers come from the live orders in the panel, earlier days are sample data. In Germany supermarkets are closed on Sundays.",
       refundDone:"{a} refunded to the customer's card · {time}", refundNote:"The refund is made automatically through {ch} as soon as the return is accepted.", refundPill:"Refunded",
       reviews:"Reviews", reviewsCount:"{n} reviews", reviewsShort:"reviews",
@@ -1404,7 +1407,10 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     return o.items.reduce(function (s, it) { return s + lineAmount(it, true); }, 0) + (o.bags || 0) * BAG_FEE;
   }
   function shownTotal(o) { return ["READY","ON_THE_WAY","DELIVERED"].indexOf(o.status) >= 0 ? finalTotal(o) : orderedTotal(o); }
-  function minutesWaiting(o) { var p = o.time.split(":"); return NOW - (parseInt(p[0], 10) * 60 + parseInt(p[1], 10)); }
+  function minutesWaiting(o) {
+    if (o.at) return Math.max(0, Math.floor((Date.now() - o.at) / 60000));   // server orders: real timestamp (also yesterday's)
+    var p = o.time.split(":"); return NOW - (parseInt(p[0], 10) * 60 + parseInt(p[1], 10));
+  }
   function byCh(ch) { return orders.filter(function (o) { return o.ch === ch; }); }
   function countStatus(ch, s) { return byCh(ch).filter(function (o) { return o.status === s; }).length; }
   function active(ch) { return byCh(ch).filter(function (o) { return ["PENDING","PICKING","READY"].indexOf(o.status) >= 0; }).length; }
@@ -1452,6 +1458,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   }
   // every number of "today" is counted from the order rows themselves (no hidden extra totals)
   function daily(ch) {
+    var sd = serverDaily(ch);
+    if (sd) return sd;
     var l = listedToday(ch);
     return {count:l.count, amount:l.amount, cancelled:l.cancelled, returns:returns.filter(function (r) { return r.ch === ch; }).length};
   }
@@ -2050,6 +2058,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   }
   // buckets = the bars of the chart and the rows of the table
   function reportBuckets(ch, period) {
+    var sv = serverReportFor(ch, period);
+    if (sv) return sv;
     var today = new Date(), out = [];
     if (period === "day") {
       // today: counted hour by hour from the real order rows (a split order counts once, at its order time)
@@ -2084,6 +2094,49 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       out.total = sumStats(out);
     }
     return out;
+  }
+  // ---------- reports from the API (server mode) ----------
+  // GET /reports?channel=&period= and GET /reports/home count the real orders of the branch in the database.
+  // The answers are kept here; reportBuckets() and daily() use them instead of the sample numbers.
+  var serverReports = {}, serverHome = null, reportAsked = {};
+  function serverReportFor(ch, period) {
+    var r = serverReports[ch + "|" + period];
+    if (!apiOnline || !r) return null;
+    var lastHour = Math.min(21, Math.floor(NOW / 60)), out = r.buckets.map(function (b) {
+      var o = {orders:b.orders, revenue:Number(b.revenue), cancelled:b.cancelled, returns:b.returns};
+      if (period === "day") { var h = String(b.key).padStart(2, "0"); o.label = h + ":00"; o.short = h; o.future = +b.key > lastHour; }
+      else if (period === "year") { var mo = new Date(+r.to.slice(0, 4), +b.key - 1, 1), cur = +b.key === new Date().getMonth() + 1;
+        o.label = fmtDate(mo, {month:"long"}) + (cur ? " (" + t("soFar") + ")" : ""); o.short = fmtDate(mo, {month:"short"}); }
+      else { var p = b.key.split("-"), x = new Date(+p[0], +p[1] - 1, +p[2]);
+        o.label = fmtDate(x, period === "week" ? {weekday:"long", day:"numeric", month:"short"} : {weekday:"short", day:"numeric", month:"short"});
+        o.short = period === "week" ? fmtDate(x, {weekday:"short"}) : String(+p[2]);
+        if (x.getDay() === 0 && !b.orders) o.closed = true; }
+      return o;
+    });
+    out.total = {orders:r.totals.orders, revenue:Number(r.totals.revenue), cancelled:r.totals.cancelled, returns:r.totals.returns};
+    out.top = r.topProducts;
+    return out;
+  }
+  function serverDaily(ch) {
+    var h = apiOnline && serverHome && serverHome.filter(function (x) { return x.channel.toLowerCase() === ch; })[0];
+    return h ? {count:h.today.orders, amount:Number(h.today.revenue), cancelled:h.today.cancelled, returns:h.today.returns} : null;
+  }
+  // asks the server again at most every 4 seconds per screen; draws again only when a number changed
+  function refreshReports(page, ch) {
+    if (!apiOnline || !apiToken) return;
+    var period = reportPeriod[ch], key = page === "home" ? "home" : ch + "|" + period;
+    if (reportAsked[key] && Date.now() - reportAsked[key] < 4000) return;
+    reportAsked[key] = Date.now();
+    apiFetch(page === "home" ? "/reports/home" : "/reports?channel=" + ch.toUpperCase() + "&period=" + period, {token: apiToken})
+      .then(function (r) { if (r.status === 401) { sessionExpired(); return null; } return r.ok ? r.json() : null; })
+      .then(function (v) {
+        if (!v) return;
+        var before = JSON.stringify(page === "home" ? serverHome : serverReports[key]);
+        if (page === "home") serverHome = v; else serverReports[key] = v;
+        var still = page === "home" ? /^#(home)?$/.test(location.hash) : location.hash === "#reports-" + ch && reportPeriod[ch] === period;
+        if (still && before !== JSON.stringify(v) && !openOrder && !editing && !importing) render();
+      })
+      .catch(function () {});
   }
   function periodChip(period) {
     var today = new Date(), from = new Date(); from.setDate(from.getDate() - 6);
@@ -2121,10 +2174,15 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     });
     html += '</tbody><tfoot><tr><td>' + t("total") + '</td><td>' + tot.orders.toLocaleString(t("locale")) + '</td><td>' + money(tot.revenue) + '</td><td>' + money(live ? tot.revenue / live : 0) + '</td></tr></tfoot></table></div></div>';
     html += '<div class="chart" style="margin-top:14px"><h2>' + t("topProductsP") + ' · ' + t("period_" + period) + '</h2>';
-    TOP_SHARE[ch].forEach(function (x) {
+    if (bk.top) {   // server mode: the five products sold most in the period (not cancelled), counted in the database
+      if (!bk.top.length) html += '<p class="note">' + t("noSalesYet") + '</p>';
+      bk.top.forEach(function (x) {
+        html += '<div class="drow" style="color:#111827"><span>' + esc(x.brand + " " + x.name[lang] + (P[x.sku] ? " · " + P[x.sku].size[lang] : "")) + '</span><b>' + x.quantity.toLocaleString(t("locale")) + '×</b></div>';
+      });
+    } else TOP_SHARE[ch].forEach(function (x) {
       html += '<div class="drow" style="color:#111827"><span>' + esc(P[x[0]].brand + " " + P[x[0]][lang]) + '</span><b>' + Math.round(tot.orders * x[1] * 1.3).toLocaleString(t("locale")) + '×</b></div>';
     });
-    return html + '</div><p class="note" style="margin-top:12px">' + t("reportNote") + '</p></div>';
+    return html + '</div><p class="note" style="margin-top:12px">' + t(bk.top ? "reportNoteServer" : "reportNote") + '</p></div>';
     // in the Daily tab, the boxes with a list behind them are buttons (orders, revenue, cancellations, returns)
     function kpi(label, val, list) {
       if (period !== "day" || !list) return '<div class="kpi"><span>' + label + '</span><b>' + val + '</b></div>';
@@ -2375,8 +2433,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     else if (page === "alerts") view.innerHTML = pageAlerts();
     else if (page === "returns") view.innerHTML = pageReturns(ch);
     else if (page === "reviews") view.innerHTML = pageReviews(ch);
-    else if (page === "reports") view.innerHTML = pageReport(ch);
-    else view.innerHTML = pageHome();
+    else if (page === "reports") { view.innerHTML = pageReport(ch); refreshReports("reports", ch); }
+    else { view.innerHTML = pageHome(); refreshReports("home", ch); }
     document.querySelectorAll(".nav-item[data-go]").forEach(function (b) { b.classList.toggle("active", b.dataset.go === h); });
     applyStaticTexts();
     if (openOrder) renderModal();
@@ -2444,7 +2502,9 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     emailIn.value = a.email; passIn.value = a.pass; loginErr.hidden = true;
     showDemoList(false); document.querySelector(".login-btn").focus();
   }
-  function enterPanel(a, remember) {
+  // restoring = the page was reloaded with a remembered login: stay on the screen in the address bar
+  // (also one the person clicked while the login was being checked) instead of jumping to the home page
+  function enterPanel(a, remember, restoring) {
     currentUser = a;
     document.getElementById("userInitials").textContent = a.initials;
     document.getElementById("profileBtn").style.background = a.color;
@@ -2453,7 +2513,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     store("session", a.id);
     store("local", remember ? a.id : null);
     loginEl.hidden = true;
-    location.hash = "#home"; render();
+    if (!restoring || !location.hash) location.hash = "#home";
+    render();
     if (apiOnline && apiToken) syncProducts()
       .then(function (ok) { if (ok) toast(t("productsLoaded")); return syncOrders(false); })   // products first: order lines need them
       .then(function () { return syncReturns(); })
@@ -3131,12 +3192,12 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   var savedAcc = ACCOUNTS.filter(function (x) { return x.id === savedId; })[0];
   checkApi().then(function (online) {
     if (!savedAcc) { loginEl.hidden = false; return; }
-    if (!online) { enterPanel(savedAcc, !!stored("local")); return; }
+    if (!online) { enterPanel(savedAcc, !!stored("local"), true); return; }
     // server mode: a remembered login only counts while its token is still valid (8 hours)
     if (!apiToken) { loginEl.hidden = false; return; }
     apiFetch("/auth/me", {token: apiToken})
-      .then(function (r) { if (r.ok) enterPanel(savedAcc, !!stored("local")); else { keepToken(null); loginEl.hidden = false; } })
-      .catch(function () { setApiMode(false); enterPanel(savedAcc, !!stored("local")); });
+      .then(function (r) { if (r.ok) enterPanel(savedAcc, !!stored("local"), true); else { keepToken(null); loginEl.hidden = false; } })
+      .catch(function () { setApiMode(false); enterPanel(savedAcc, !!stored("local"), true); });
   });
 })();
 </script>
