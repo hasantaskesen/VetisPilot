@@ -23,6 +23,9 @@ import javax.crypto.spec.SecretKeySpec;
  *   java tools/SendChannelOrder.java status HTGO HT-10510 2 ON_THE_WAY --courier "Ali D."   (courier picked up part 2)
  *   java tools/SendChannelOrder.java status HTGO HT-10510 2 DELIVERED
  *   java tools/SendChannelOrder.java status GK GK-55161 - CANCELLED --reason CUSTOMER_CANCELLED
+ *   java tools/SendChannelOrder.java return HTGO R-501 HT-10483 - DAMAGED "Bottle burst" DRY-002:1   (return request, US-18)
+ *   java tools/SendChannelOrder.java return-status HTGO R-501 ON_WAY --courier "Emre K."          (courier on the way / AT_STORE)
+ *   java tools/SendChannelOrder.java courier <code>                                                (courier scans the QR code)
  *
  * Arguments: channel, order number (or "next"), branch id, then sku:quantity pairs.
  * "next" and "products" read the local database through Docker (container vetispilot-db) – a helper for testing.
@@ -40,6 +43,37 @@ public class SendChannelOrder {
         }
         if (args.length >= 5 && args[0].equalsIgnoreCase("status")) {
             sendStatus(args);
+            return;
+        }
+        if (args.length >= 7 && args[0].equalsIgnoreCase("return")) {
+            // return <channel> <returnNo> <orderNo> <part|-> <REASON> "<customer text>" SKU:qty ...
+            List<String> lines = new ArrayList<>();
+            for (int i = 7; i < args.length; i++) {
+                String[] p = args[i].split(":");
+                lines.add("{\"sku\":\"" + p[0] + "\",\"quantity\":" + Integer.parseInt(p[1]) + "}");
+            }
+            String body = "{\"returnNo\":\"" + args[2] + "\",\"orderNo\":\"" + args[3] + "\""
+                    + (args[4].equals("-") ? "" : ",\"part\":" + Integer.parseInt(args[4]))
+                    + ",\"reasonCode\":\"" + args[5] + "\",\"customerReason\":\"" + args[6].replace("\"", "'") + "\""
+                    + ",\"items\":[" + String.join(",", lines) + "]}";
+            send(args[1].toUpperCase(java.util.Locale.ROOT), "returns", body, false);
+            return;
+        }
+        if (args.length >= 4 && args[0].equalsIgnoreCase("return-status")) {
+            // return-status <channel> <returnNo> <ON_WAY|AT_STORE> [--courier name]
+            String courier = args.length >= 6 && args[4].equals("--courier") ? args[5] : null;
+            String body = "{\"returnNo\":\"" + args[2] + "\",\"state\":\"" + args[3].toUpperCase(java.util.Locale.ROOT) + "\""
+                    + (courier == null ? "" : ",\"courierName\":\"" + courier.replace("\"", "'") + "\"") + "}";
+            send(args[1].toUpperCase(java.util.Locale.ROOT), "return-status", body, false);
+            return;
+        }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("courier")) {
+            // courier <one-time code>: what the courier's phone does after scanning the QR code
+            HttpRequest scan = HttpRequest.newBuilder(URI.create("http://localhost:8080/api/v1/handover/confirm"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"token\":\"" + args[1] + "\"}")).build();
+            HttpResponse<String> answer = HttpClient.newHttpClient().send(scan, HttpResponse.BodyHandlers.ofString());
+            System.out.println("Answer: HTTP " + answer.statusCode() + " " + answer.body());
             return;
         }
         if (args.length < 4) {

@@ -41,7 +41,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 // channels have no login token; their HMAC signature is checked in ChannelOrderService (rule R5)
-                .requestMatchers(HttpMethod.POST, "/api/v1/channels/*/orders", "/api/v1/channels/*/status").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/channels/*/orders", "/api/v1/channels/*/status",
+                        "/api/v1/channels/*/returns", "/api/v1/channels/*/return-status").permitAll()
+                // the courier has no login: the one-time code from the QR code is the proof (US-48)
+                .requestMatchers(HttpMethod.POST, "/api/v1/handover/preview", "/api/v1/handover/confirm").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/system/info", "/actuator/health").permitAll()
                 .requestMatchers("/error").permitAll()          // Spring's own error page must stay reachable
                 .anyRequest().authenticated())
