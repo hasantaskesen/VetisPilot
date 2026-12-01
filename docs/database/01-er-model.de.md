@@ -256,5 +256,6 @@ Der Test des klickbaren Prototyps (v1.0.1) hat neue Regeln gebracht. Sie stehen 
 | neu `discounts`, `discount_products`, `order_items.discount_id` | zeitlich begrenzte Rabatte pro Kanal, höchstens 70 %; die Bestellzeile speichert, welcher Rabatt ihren Preis ergab | PD-18 |
 | **V6:** neue Version von `orders_cancel_guard` | die Anrufe **aller Teile** einer geteilten Bestellung zählen zusammen, damit die Teile zusammen storniert werden können ([`V6__cancel_split_order_together.sql`](../../backend/src/main/resources/db/migration/V6__cancel_split_order_together.sql)) | PD-08, PD-09 |
 | **V8:** Trigger `discount_products_one_running` | ein Produkt kann pro Filiale und Kanal nur in **einem laufenden Rabatt** sein ([`V8__one_running_discount_per_product.sql`](../../backend/src/main/resources/db/migration/V8__one_running_discount_per_product.sql)) |
+| **V9:** `reviews.customer_name` | der Name, den der Kanal zeigt, nur Vorname + Initiale (DSGVO) ([`V9__review_customer_name.sql`](../../backend/src/main/resources/db/migration/V9__review_customer_name.sql)) |
 
 Alle Regeln wurden mit Testdaten in einer zurückgerollten Transaktion geprüft (z. B. ein Anruf reicht zum Stornieren nicht, ein QR-Code wird abgelehnt, solange der Kurier unterwegs ist, ein Rabatt von 80 % wird abgelehnt).

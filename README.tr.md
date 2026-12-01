@@ -38,6 +38,7 @@ VetisPilot çok kanallı bir sipariş yönetim sistemidir. Bir market ya da rest
 - [API 08 – İadeler, QR ile teslim alma ve para iadesi](docs/api/08-returns.tr.md)
 - [API 09 – Satış raporu ve ana sayfa rakamları](docs/api/09-reports.tr.md)
 - [API 10 – Kanal başına süreli indirimler](docs/api/10-discounts.tr.md)
+- [API 11 – Müşteri değerlendirmeleri](docs/api/11-reviews.tr.md)
 - [Panelin tıklanabilir prototipi](prototype/panel.html) (v1.0.1) – giriş, uyarılı ve bölünebilen siparişler, tutar korumalı toplama, ürünler ve satış durumu, QR ile iade teslim alma, raporlar, değerlendirmeler, gündüz / gece modu (örnek veriler; dosyayı tarayıcıda aç)
 
 ## Paneldeki renklerin dili

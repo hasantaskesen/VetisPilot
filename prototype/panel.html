@@ -1968,7 +1968,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       '<div class="card rv-score"><b class="rv-big">' + fmt1(R.avg) + '</b><span class="note">' + t("outOf5") + '</span>' + starBoxes(R.avg, true) +
       '<span class="note">' + t("reviewsCount").replace("{n}", R.count) + '</span></div>' +
       '<div class="card"><h2>' + t("ratingDist") + '</h2>' + R.dist.map(function (n, i) {
-        var star = 5 - i; return '<div class="rv-dist"><span>' + star + ' ★</span><span class="rv-bar"><i style="width:' + (n / R.count * 100).toFixed(1) + '%"></i></span><span>' + n + '</span></div>';
+        var star = 5 - i; return '<div class="rv-dist"><span>' + star + ' ★</span><span class="rv-bar"><i style="width:' + (R.count ? n / R.count * 100 : 0).toFixed(1) + '%"></i></span><span>' + n + '</span></div>';
       }).join("") + '</div>' +
       '<div class="card"><h2>' + t("criteria") + '</h2>' + ["service","taste","delivery"].map(function (k) {
         return '<div class="rv-crit"><span>' + t("crit_" + k) + '</span>' + starBoxes(R.crit[k]) + '<b>' + fmt1(R.crit[k]) + '</b></div>';
@@ -1979,7 +1979,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       html += '<div class="card rv-item"><div class="rv-head"><span class="rv-av">' + esc(r.name.charAt(0)) + '</span><div><b>' + esc(r.name) + '</b><span class="note">' + when + '</span></div><b class="rv-ov"><i class="st">★</i> ' + fmt1(overall) + '</b></div>' +
         [["service", r.s], ["taste", r.t], ["delivery", r.d]].map(function (c) {
           return '<div class="rv-crit"><span>' + t("crit_" + c[0]) + '</span>' + starBoxes(c[1]) + '<b>' + c[1] + '/5</b></div>';
-        }).join("") + '<p class="rv-text">“' + esc(r.txt[lang]) + '”</p></div>';
+        }).join("") + (r.txt ? '<p class="rv-text">“' + esc(typeof r.txt === "string" ? r.txt : r.txt[lang]) + '”</p>' : '') + '</div>';   // server reviews: the text as the customer wrote it
     });
     return html + '</div><p class="note" style="margin-top:12px">' + t("reviewsNote") + '</p></div>';
   }
@@ -2198,6 +2198,28 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       })
       .catch(function () { toast(t("serverError")); });
   }
+  // ---------- reviews from the API (server mode) ----------
+  // GET /reviews?channel= gives average, distribution, criteria and the latest reviews; they replace the samples
+  // in RATING / REVIEWS, so the home page stars and the reviews screen show the real numbers.
+  function syncReviews() {
+    if (!apiOnline || !apiToken) return Promise.resolve(false);
+    return Promise.all(["htgo", "gk"].map(function (ch) {
+      return apiFetch("/reviews?channel=" + ch.toUpperCase(), {token: apiToken})
+        .then(function (r) { if (r.status === 401) { sessionExpired(); return null; } return r.ok ? r.json() : null; })
+        .then(function (v) {
+          if (!v) return false;
+          RATING[ch] = {avg:Number(v.average), count:v.count, dist:v.distribution,
+                        crit:{service:Number(v.criteria.service), taste:Number(v.criteria.taste), delivery:Number(v.criteria.delivery)}};
+          var today = new Date(berlinDay(new Date().toISOString()));
+          REVIEWS[ch] = v.latest.map(function (x) {
+            return {name:x.customerName || "–", s:x.service, t:x.taste, d:x.delivery, txt:x.comment,
+                    days:Math.round((today - new Date(berlinDay(x.createdAt))) / 86400000)};
+          });
+          return true;
+        });
+    })).catch(function () { return false; });
+  }
+  function berlinDay(iso) { return new Date(iso).toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"}); }   // YYYY-MM-DD
   function periodChip(period) {
     var today = new Date(), from = new Date(); from.setDate(from.getDate() - 6);
     if (period === "day") return t("chipDay") + " · " + fmtDate(today, {weekday:"long", day:"numeric", month:"long", year:"numeric"});
@@ -2580,6 +2602,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       .then(function (ok) { if (ok) toast(t("productsLoaded")); return syncOrders(false); })   // products first: order lines need them
       .then(function () { return syncReturns(); })
       .then(function () { return syncDiscounts(); })
+      .then(function () { return syncReviews(); })
       .then(function () { render(); startOrderPoll(); });
   }
   function logout() {
@@ -2950,6 +2973,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     // server mode: the product screens fetch fresh data each time they are opened
     if (serverData && /^#(products|sale)$/.test(location.hash)) syncProducts().then(function (ok) { if (ok) render(); });
     if (serverDiscounts && /^#(discounts|products|sale)/.test(location.hash)) syncDiscounts().then(function (ok) { if (ok) render(); });
+    if (serverData && /^#reviews/.test(location.hash)) syncReviews().then(function () { render(); });
   });
 
   // ---------- products from the API (server mode) ----------

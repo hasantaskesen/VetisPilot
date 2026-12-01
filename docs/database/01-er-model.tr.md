@@ -256,5 +256,6 @@ Tıklanabilir prototipin (v1.0.1) testi yeni kurallar getirdi. Bunlar ikinci Fly
 | yeni `discounts`, `discount_products`, `order_items.discount_id` | kanal bazında süreli indirimler, en fazla %70; sipariş satırı fiyatını hangi indirimin verdiğini saklar | PD-18 |
 | **V6:** `orders_cancel_guard`'ın yeni sürümü | bölünmüş siparişin **bütün kısımlarının** aramaları birlikte sayılır, böylece kısımlar birlikte iptal edilebilir ([`V6__cancel_split_order_together.sql`](../../backend/src/main/resources/db/migration/V6__cancel_split_order_together.sql)) | PD-08, PD-09 |
 | **V8:** `discount_products_one_running` tetikleyicisi | bir ürün şube ve kanal başına sadece **bir çalışan indirimde** olabilir ([`V8__one_running_discount_per_product.sql`](../../backend/src/main/resources/db/migration/V8__one_running_discount_per_product.sql)) |
+| **V9:** `reviews.customer_name` | kanalın gösterdiği ad, sadece ad + soyadın baş harfi (KVKK/DSGVO) ([`V9__review_customer_name.sql`](../../backend/src/main/resources/db/migration/V9__review_customer_name.sql)) |
 
 Bütün kurallar geri alınan bir transaction içinde deneme verisiyle test edildi (ör. iptal için tek arama yetmez, kurye yoldayken QR reddedilir, %80 indirim reddedilir).

@@ -38,6 +38,7 @@ VetisPilot ist ein Multi-Channel-Bestellmanagementsystem. Ein Lebensmittelgesch�
 - [API 08 – Retouren, QR-Übergabe und Erstattung](docs/api/08-returns.de.md)
 - [API 09 – Verkaufsbericht und Zahlen der Startseite](docs/api/09-reports.de.md)
 - [API 10 – Zeitlich begrenzte Rabatte pro Kanal](docs/api/10-discounts.de.md)
+- [API 11 – Kundenbewertungen](docs/api/11-reviews.de.md)
 - [Klickbarer Prototyp des Panels](prototype/panel.html) (v1.0.1) – Anmeldung, Bestellungen mit Hinweisen und geteilten Bestellungen, Kommissionierung mit Betragsschutz, Produkte und Verkaufsstatus, Retouren mit QR-Übergabe, Berichte, Bewertungen, Tag-/Nachtmodus (Beispieldaten; Datei im Browser öffnen)
 
 ## Farbsprache des Panels
