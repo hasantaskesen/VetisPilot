@@ -2,6 +2,8 @@
 
 🇬🇧 **English** · 🇩🇪 [Deutsch](README.de.md) · 🇹🇷 [Türkçe](README.tr.md)
 
+[![CI](https://github.com/hasantaskesen/VetisPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/hasantaskesen/VetisPilot/actions/workflows/ci.yml)
+
 **Multi-Channel Orders** – one seller panel for orders coming from two delivery channels.
 
 VetisPilot is a multi-channel order management system. A grocery store or restaurant receives orders from two (fictional) delivery platforms, **HTGO Market** and **GK Market**, and manages all of them from a single panel: orders, products, branches, returns and sales reports.
@@ -39,6 +41,7 @@ VetisPilot is a multi-channel order management system. A grocery store or restau
 - [API 09 – Sales report and home page numbers](docs/api/09-reports.md)
 - [API 10 – Time-limited discounts per channel](docs/api/10-discounts.md)
 - [API 11 – Customer ratings](docs/api/11-reviews.md)
+- [12 – Tests and continuous integration](docs/api/12-tests-and-ci.md)
 - [Clickable prototype of the panel](prototype/panel.html) (v1.0.1) – login, orders with alerts and split orders, picking with amount protection, products and sale status, returns with QR handover, reports, reviews, day / night mode (sample data; open the file in a browser)
 
 ## Colour language of the panel

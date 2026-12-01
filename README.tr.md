@@ -2,6 +2,8 @@
 
 🇬🇧 [English](README.md) · 🇩🇪 [Deutsch](README.de.md) · 🇹🇷 **Türkçe**
 
+[![CI](https://github.com/hasantaskesen/VetisPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/hasantaskesen/VetisPilot/actions/workflows/ci.yml)
+
 **Multi-Channel Orders** – iki teslimat kanalından gelen siparişler için tek bir satıcı paneli.
 
 VetisPilot çok kanallı bir sipariş yönetim sistemidir. Bir market ya da restoran, iki (kurgusal) teslimat platformundan, **HTGO Market** ve **GK Market**'ten sipariş alır ve hepsini tek panelden yönetir: siparişler, ürünler, şubeler, iadeler ve satış raporları.
@@ -39,6 +41,7 @@ VetisPilot çok kanallı bir sipariş yönetim sistemidir. Bir market ya da rest
 - [API 09 – Satış raporu ve ana sayfa rakamları](docs/api/09-reports.tr.md)
 - [API 10 – Kanal başına süreli indirimler](docs/api/10-discounts.tr.md)
 - [API 11 – Müşteri değerlendirmeleri](docs/api/11-reviews.tr.md)
+- [12 – Testler ve sürekli entegrasyon (CI)](docs/api/12-tests-and-ci.tr.md)
 - [Panelin tıklanabilir prototipi](prototype/panel.html) (v1.0.1) – giriş, uyarılı ve bölünebilen siparişler, tutar korumalı toplama, ürünler ve satış durumu, QR ile iade teslim alma, raporlar, değerlendirmeler, gündüz / gece modu (örnek veriler; dosyayı tarayıcıda aç)
 
 ## Paneldeki renklerin dili
