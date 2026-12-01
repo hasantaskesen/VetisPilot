@@ -12,6 +12,24 @@ VetisPilot çok kanallı bir sipariş yönetim sistemidir. Bir market ya da rest
 
 **▶️ Canlı demo:** [tıklanabilir paneli aç](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – giriş: `nadia.brenner@lindenkorb.example` / `Nadia#2026` (örnek veriler, hiçbir şey kaydedilmez).
 
+## Kendi bilgisayarında çalıştır – tek komut
+Sadece [Docker Desktop](https://www.docker.com/products/docker-desktop/) gerekir.
+```powershell
+git clone https://github.com/hasantaskesen/VetisPilot.git
+cd VetisPilot
+copy .env.example .env        # sonra .env içine kendi gizli anahtarlarını yaz
+docker compose up -d --build
+```
+**http://localhost:8767/panel.html** adresini aç ve `nadia.brenner@lindenkorb.example` / `Nadia#2026` ile giriş yap. Panel artık gerçek veritabanıyla çalışır (🟢 *sunucuya bağlı*).
+
+| Konteyner | Ne | Adres |
+|---|---|---|
+| `vetispilot-db` | PostgreSQL 16 | `localhost:5432` |
+| `vetispilot-backend` | Spring Boot API (Java 21); tabloları ve demo verileri Flyway kurar | `http://localhost:8080/api/v1` |
+| `vetispilot-panel` | panel (nginx) | `http://localhost:8767/panel.html` |
+
+Durdur: `docker compose down` · boş veritabanıyla yeniden başlat: `docker compose down -v`. Bir teslimat platformu gibi kanal siparişi gönder: `java tools/SendChannelOrder.java HTGO next 2 DRY-001:2` ([ayrıntılar](docs/api/04-channel-orders.tr.md)).
+
 ## Planlanan özellikler
 - **Dashboard:** günlük ciro, aktif siparişler, bekleyen iadeler
 - **Siparişler:** kanala göre filtre (HTGO / GK), durum akışı: Bekliyor → Toplanıyor → Hazır → Yolda → Teslim edildi (iptal / iade dahil)

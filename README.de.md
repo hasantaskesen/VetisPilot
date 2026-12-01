@@ -12,6 +12,24 @@ VetisPilot ist ein Multi-Channel-Bestellmanagementsystem. Ein Lebensmittelgesch�
 
 **▶️ Live-Demo:** [klickbares Panel öffnen](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – Anmeldung mit `nadia.brenner@lindenkorb.example` / `Nadia#2026` (Beispieldaten, nichts wird gespeichert).
 
+## Auf dem eigenen Rechner starten – ein Befehl
+Braucht nur [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+```powershell
+git clone https://github.com/hasantaskesen/VetisPilot.git
+cd VetisPilot
+copy .env.example .env        # danach eigene Geheimnisse in .env eintragen
+docker compose up -d --build
+```
+**http://localhost:8767/panel.html** öffnen und mit `nadia.brenner@lindenkorb.example` / `Nadia#2026` anmelden. Das Panel arbeitet jetzt mit der echten Datenbank (🟢 *mit dem Server verbunden*).
+
+| Container | Was | Adresse |
+|---|---|---|
+| `vetispilot-db` | PostgreSQL 16 | `localhost:5432` |
+| `vetispilot-backend` | Spring-Boot-API (Java 21); Flyway legt Tabellen und Demodaten an | `http://localhost:8080/api/v1` |
+| `vetispilot-panel` | das Panel (nginx) | `http://localhost:8767/panel.html` |
+
+Beenden: `docker compose down` · mit leerer Datenbank neu starten: `docker compose down -v`. Eine Kanalbestellung wie eine Lieferplattform senden: `java tools/SendChannelOrder.java HTGO next 2 DRY-001:2` ([Details](docs/api/04-channel-orders.de.md)).
+
 ## Geplante Funktionen
 - **Dashboard:** Tagesumsatz, aktive Bestellungen, offene Retouren
 - **Bestellungen:** nach Kanal gefiltert (HTGO / GK), Statusablauf: Offen → In Kommissionierung → Bereit → Unterwegs → Zugestellt (inkl. Stornierung / Retoure)

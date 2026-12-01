@@ -12,6 +12,24 @@ VetisPilot is a multi-channel order management system. A grocery store or restau
 
 **▶️ Live demo:** [open the clickable panel](https://hasantaskesen.github.io/VetisPilot/prototype/panel.html) – log in with `nadia.brenner@lindenkorb.example` / `Nadia#2026` (sample data, nothing is saved).
 
+## Run it on your computer – one command
+Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+```powershell
+git clone https://github.com/hasantaskesen/VetisPilot.git
+cd VetisPilot
+copy .env.example .env        # then put your own secrets into .env
+docker compose up -d --build
+```
+Open **http://localhost:8767/panel.html** and log in with `nadia.brenner@lindenkorb.example` / `Nadia#2026`. The panel now works on the real database (🟢 *connected to the server*).
+
+| Container | What | Address |
+|---|---|---|
+| `vetispilot-db` | PostgreSQL 16 | `localhost:5432` |
+| `vetispilot-backend` | Spring Boot API (Java 21); Flyway creates the tables and the demo data | `http://localhost:8080/api/v1` |
+| `vetispilot-panel` | the panel (nginx) | `http://localhost:8767/panel.html` |
+
+Stop: `docker compose down` · start again from an empty database: `docker compose down -v`. Send a channel order like a delivery platform would: `java tools/SendChannelOrder.java HTGO next 2 DRY-001:2` ([details](docs/api/04-channel-orders.md)).
+
 ## Planned features
 - **Dashboard:** daily revenue, active orders, pending returns
 - **Orders:** filtered by channel (HTGO / GK), status flow: Pending → Picking → Ready → On the way → Delivered (incl. cancel / return)

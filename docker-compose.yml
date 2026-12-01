@@ -1,8 +1,10 @@
-# VetisPilot – local development stack
-# Start:  docker compose up -d        Stop:  docker compose down
-# Reset the database (deletes all data):  docker compose down -v
+# VetisPilot – the whole project with one command
+#   Start:  docker compose up -d --build      then open http://localhost:8767/panel.html
+#   Stop:   docker compose down               Reset the database (deletes all data):  docker compose down -v
 #
+# Three containers: PostgreSQL 16 (db), the Spring Boot API (backend) and the panel (nginx).
 # Secrets come from the .env file (copy .env.example to .env). .env is never committed.
+# Everything listens only on this computer (127.0.0.1).
 
 services:
   db:
@@ -15,7 +17,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       TZ: Europe/Berlin
     ports:
-      - "127.0.0.1:5432:5432"          # only reachable from this computer
+      - "127.0.0.1:5432:5432"          # for database tools; the backend talks to "db" inside Docker
     volumes:
       - db-data:/var/lib/postgresql/data
       # The tables are created by the backend with Flyway (backend/src/main/resources/db/migration)
@@ -24,6 +26,38 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    build: ./backend
+    container_name: vetispilot-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy     # Flyway needs the database before the API starts
+    environment:
+      DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      CHANNEL_SECRET_HTGO: ${CHANNEL_SECRET_HTGO}
+      CHANNEL_SECRET_GK: ${CHANNEL_SECRET_GK}
+      # db/demo = demo branch, accounts, products, orders; for a real installation: classpath:db/migration
+      FLYWAY_LOCATIONS: ${FLYWAY_LOCATIONS:-classpath:db/migration,classpath:db/demo}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8767,http://127.0.0.1:8767}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  panel:
+    image: nginx:1.27-alpine
+    container_name: vetispilot-panel
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./prototype:/usr/share/nginx/html:ro   # the panel is one HTML file; it finds the API on localhost:8080
+    ports:
+      - "127.0.0.1:8767:80"
 
 volumes:
   db-data:
