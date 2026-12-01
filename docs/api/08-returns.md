@@ -53,3 +53,8 @@ Tried on PostgreSQL: request → 201, again → 200 `duplicate` · 5 coffees of 
 
 ## 5. Tests
 `ReturnServiceTest` – 11 tests: decisions, QR rules, random code and stored hash, refusal, scanning once, delivered only, partial return limits, courier steps.
+
+## 6. In the panel
+In server mode the *Returns* and *Return handover* screens use this API: the server's returns replace the sample ones, *Approve* / *Reject* (with reason) and *Refuse at the handover* are saved on the server, the courier's position comes from the channel (the demo button is replaced by a note), and *create QR code* shows the server's one-time code. The QR code opens the courier page `panel.html#courier=<code>`: it asks the server which return the code belongs to and confirms it – a second scan shows *code not valid*. When the courier scans on another device, the branch gets a banner within 5 seconds.
+
+Tried in the browser: R-305 approved → channel *on the way*, *at the store* → product ticked → QR → scanned in the panel → banner, refund 0.49 € · R-296: QR made, courier page in a second tab → confirmed → opened again → *not valid* · R-415 rejected with a reason.

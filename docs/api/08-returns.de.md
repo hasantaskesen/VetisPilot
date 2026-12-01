@@ -53,3 +53,8 @@ Mit PostgreSQL ausprobiert: Anfrage → 201, noch einmal → 200 `duplicate` · 
 
 ## 5. Tests
 `ReturnServiceTest` – 11 Tests: Entscheidungen, QR-Regeln, Zufallscode und gespeicherter Hash, Ablehnung, einmaliges Scannen, nur zugestellt, Grenzen bei Teilretouren, Kurierschritte.
+
+## 6. Im Panel
+Im Server-Modus nutzen die Bildschirme *Retouren* und *Retourenübergabe* diese API: Die Retouren des Servers ersetzen die Beispiele, *Genehmigen* / *Ablehnen* (mit Grund) und *bei der Übergabe ablehnen* werden auf dem Server gespeichert, wo der Kurier ist, meldet der Kanal (statt des Demo-Buttons steht ein Hinweis), und *QR-Code erstellen* zeigt den Einmalcode des Servers. Der QR-Code öffnet die Kurierseite `panel.html#courier=<Code>`: Sie fragt den Server, zu welcher Retoure der Code gehört, und bestätigt sie – ein zweiter Scan zeigt *Code ungültig*. Scannt der Kurier auf einem anderen Gerät, bekommt die Filiale innerhalb von 5 Sekunden ein Banner.
+
+Im Browser ausprobiert: R-305 genehmigt → Kanal *unterwegs*, *in der Filiale* → Produkt abgehakt → QR → im Panel gescannt → Banner, Erstattung 0,49 € · R-296: QR erstellt, Kurierseite in einem zweiten Tab → bestätigt → erneut geöffnet → *ungültig* · R-415 mit Grund abgelehnt.

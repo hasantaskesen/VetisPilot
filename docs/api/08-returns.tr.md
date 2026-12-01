@@ -53,3 +53,8 @@ PostgreSQL'de denendi: talep → 201, tekrar → 200 `duplicate` · 1 teslim edi
 
 ## 5. Testler
 `ReturnServiceTest` – 11 test: kararlar, QR kuralları, rastgele kod ve saklanan özet, red, tek seferlik okutma, sadece teslim edilmiş, kısmi iade sınırları, kurye adımları.
+
+## 6. Panelde
+Sunucu modunda *İadeler* ve *İade teslim alma* ekranları bu API'yi kullanır: sunucudaki iadeler örneklerin yerini alır; *Onayla* / *Reddet* (nedenle) ve *teslimde reddet* sunucuya kaydedilir; kuryenin nerede olduğunu kanal bildirir (demo düğmesinin yerinde bir not var); *QR oluştur* sunucunun tek kullanımlık kodunu gösterir. QR kod kurye sayfasını `panel.html#courier=<kod>` açar: sayfa kodun hangi iadeye ait olduğunu sunucuya sorar ve onaylar – ikinci okutmada *kod geçersiz* çıkar. Kurye başka bir cihazda okutursa şube 5 saniye içinde bir bant görür.
+
+Tarayıcıda denendi: R-305 onaylandı → kanal *yolda*, *mağazada* → ürün işaretlendi → QR → panelde okutuldu → bant, 0,49 € para iadesi · R-296: QR oluşturuldu, kurye sayfası ikinci sekmede → onaylandı → tekrar açıldı → *geçersiz* · R-415 nedenle reddedildi.
