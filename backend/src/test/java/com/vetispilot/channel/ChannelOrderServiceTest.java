@@ -84,6 +84,17 @@ class ChannelOrderServiceTest {
     // ---------- saving ----------
 
     @Test
+    void anOrderWithAnExpiredProductIsRefusedAsAWhole() {
+        when(repo.products(eq(2L), eq(1L), eq((short) 1), any())).thenReturn(List.of(
+                new ChannelOrderRepository.Product(7L, "DRY-001", new BigDecimal("1.29"), new BigDecimal("1.05"), 39, false),
+                new ChannelOrderRepository.Product(9L, "DRY-003", new BigDecimal("1.29"), new BigDecimal("0.55"), 3, false, null, true)));
+
+        assertThatThrownBy(() -> service.receive("HTGO", order("HT-2", item("DRY-001", 1), item("DRY-003", 1)), "ip"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("PRODUCT_EXPIRED"));
+        verify(repo, never()).insertOrder(anyShort(), any(), anyLong(), any(), any(), any(), any());
+    }
+
+    @Test
     void newOrderIsSavedAsPendingWithTheCatalogPrice() {
         when(repo.products(eq(2L), eq(1L), eq((short) 1), any())).thenReturn(List.of(
                 new ChannelOrderRepository.Product(7L, "DRY-001", new BigDecimal("1.29"), new BigDecimal("1.05"), 39, false)));

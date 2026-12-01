@@ -108,6 +108,14 @@ public class ChannelOrderService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNKNOWN_PRODUCT", "Unknown products: " + unknown);
         }
 
+        // a product past its best-before date is never sold: the whole order is refused, nothing is stored (V11 is the 2nd lock)
+        List<String> expired = products.values().stream().filter(ChannelOrderRepository.Product::expired)
+                .map(ChannelOrderRepository.Product::sku).sorted().toList();
+        if (!expired.isEmpty()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PRODUCT_EXPIRED",
+                    "Past the best-before date, never sold: " + expired);
+        }
+
         List<String> warnings = new ArrayList<>();
         List<CourierSplit.Item> items = new ArrayList<>();
         for (var e : qty.entrySet()) {

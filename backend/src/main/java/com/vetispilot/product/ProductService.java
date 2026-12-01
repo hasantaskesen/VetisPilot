@@ -62,6 +62,10 @@ public class ProductService {
             throw new ApiException(HttpStatus.CONFLICT, "OUT_OF_STOCK",
                     "The product is out of stock and cannot be opened for sale.");
         }
+        if (onSale && expired(row, LocalDate.now(clock.withZone(BERLIN)))) {
+            throw new ApiException(HttpStatus.CONFLICT, "PRODUCT_EXPIRED",
+                    "The best-before date has passed – the product is never sold.");
+        }
         repo.saveSaleStatus(branchId, row.id(), channelId, onSale, userId);
         audit.log(userId, onSale ? "PRODUCT_SALE_OPENED" : "PRODUCT_SALE_CLOSED", "PRODUCT", row.id(), ip,
                 "{\"channel\":\"" + code + "\",\"branchId\":" + branchId + "}");
@@ -71,12 +75,17 @@ public class ProductService {
     static ProductView toView(ProductRepository.Row r, List<String> channels, Set<String> closedIn, LocalDate today) {
         Map<String, Boolean> onSale = new LinkedHashMap<>();
         for (String ch : channels) {
-            onSale.put(ch, r.stock() > 0 && !closedIn.contains(ch));
+            onSale.put(ch, r.stock() > 0 && !closedIn.contains(ch) && !expired(r, today));
         }
         Integer daysLeft = r.bestBefore() == null ? null : (int) ChronoUnit.DAYS.between(today, r.bestBefore());
         return new ProductView(r.sku(), r.barcode(), r.brand(), r.category(),
                 Map.of("en", r.nameEn(), "de", r.nameDe(), "tr", r.nameTr()),
                 Map.of("en", r.sizeEn(), "de", r.sizeDe(), "tr", r.sizeTr()),
                 r.price(), r.soldBy(), r.weightKg(), r.volumeL(), r.stock(), r.bestBefore(), daysLeft, onSale);
+    }
+
+    /** Past the best-before date (the day itself still counts as sellable). */
+    static boolean expired(ProductRepository.Row r, LocalDate today) {
+        return r.bestBefore() != null && r.bestBefore().isBefore(today);
     }
 }

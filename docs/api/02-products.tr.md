@@ -54,3 +54,6 @@ Sunucu modunda ([API 01 §6](01-login.tr.md)) panel, girişten hemen sonra ve *�
 Satış düğmesi `PATCH /products/{sku}/sale` gönderir ve ekranda **ancak sunucu onay verdikten sonra** değişir; sunucuya ulaşılamazsa düğme olduğu gibi kalır ve değişikliğin kaydedilmediği yazar. Süresi dolan token kullanıcıyı çıkış yaptırır. Demo modunda (GitHub Pages) düğmeler eskisi gibi sadece tarayıcıda çalışır.
 
 Tarayıcıda denendi: GK'da kolayı kapat → `product_channel_status`'ta satır (*değiştiren: Nadia Brenner*) ve denetim kaydında `PRODUCT_SALE_CLOSED` → sayfa yenilendikten sonra hâlâ kapalı → tekrar açıldı.
+
+## SKT'si geçen ürün asla satılmaz
+Şubedeki son tüketim tarihi **bugünden önce** olan ürün (Berlin tarihi; o günün kendisi hâlâ satılabilir) asla satılmaz: liste her kanalda `onSale: false` gösterir, satışa açmak 409 `PRODUCT_EXPIRED` döner, bu ürünü içeren imzalı kanal siparişi bütünüyle 422 `PRODUCT_EXPIRED` ile reddedilir, indirimler onu dışarıda bırakır ve veritabanı da böyle bir sipariş satırını reddeder (V11 tetikleyicisi). Panel onu kırmızı *SKT geçti – satılmaz* etiketi ve kilitli düğmeyle gösterir. Testler: `ChannelOrderServiceTest`, `ApiFlowIntegrationTest.aProductPastItsBestBeforeDateIsNeverSold`.

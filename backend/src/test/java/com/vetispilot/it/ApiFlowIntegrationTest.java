@@ -119,6 +119,38 @@ class ApiFlowIntegrationTest extends RealDatabaseTest {
     }
 
     @Test
+    void aProductPastItsBestBeforeDateIsNeverSold() {
+        String token = nadia();
+        sql.update("UPDATE branch_stock SET best_before = current_date - 1 WHERE product_id = (SELECT id FROM products WHERE sku = 'HSH-006')");
+        try {
+            var hsh = send(HttpMethod.GET, "/api/v1/products", token, null).body().findParents("sku").stream()
+                    .filter(p -> "HSH-006".equals(p.path("sku").asText())).findFirst().orElseThrow();
+            assertThat(hsh.path("onSale").path("HTGO").asBoolean()).isFalse();
+            assertThat(hsh.path("onSale").path("GK").asBoolean()).isFalse();
+            assertThat(send(HttpMethod.PATCH, "/api/v1/products/HSH-006/sale", token, "{\"channel\":\"HTGO\",\"onSale\":true}")
+                    .body().path("error").asText()).isEqualTo("PRODUCT_EXPIRED");
+            assertThat(send(HttpMethod.POST, "/api/v1/discounts", token,
+                    "{\"channel\":\"GK\",\"scope\":\"PRODUCTS\",\"skus\":[\"HSH-006\"],\"type\":\"PERCENT\",\"value\":50,\"minutes\":60}")
+                    .body().path("error").asText()).isEqualTo("NO_PRODUCTS");
+
+            String order = "{\"orderNo\":\"IT-3001\",\"branchId\":" + branchId() + ",\"items\":[{\"sku\":\"BEV-006\",\"quantity\":1},{\"sku\":\"HSH-006\",\"quantity\":1}]}";
+            var refused = channel("GK", "/orders", order, false);
+            assertThat(refused.status()).isEqualTo(422);
+            assertThat(refused.body().path("error").asText()).isEqualTo("PRODUCT_EXPIRED");
+            assertThat(sql.queryForObject("SELECT count(*) FROM orders WHERE external_order_no = 'IT-3001'", Integer.class)).isZero();
+
+            // second lock: an order line written straight in SQL is refused by the trigger (V11)
+            assertThatThrownBy(() -> sql.update("""
+                    INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+                    SELECT o.id, p.id, 1, p.price FROM orders o, products p
+                     WHERE o.external_order_no = 'HT-10481' AND p.sku = 'HSH-006'""")
+            ).isInstanceOf(DataAccessException.class).hasMessageContaining("PRODUCT_EXPIRED");
+        } finally {
+            sql.update("UPDATE branch_stock SET best_before = current_date + 120 WHERE product_id = (SELECT id FROM products WHERE sku = 'HSH-006')");
+        }
+    }
+
+    @Test
     void theDatabaseRulesHoldEvenWithoutTheBackend() {
         // more than 70 % off: CHECK constraint
         assertThatThrownBy(() -> sql.update("""

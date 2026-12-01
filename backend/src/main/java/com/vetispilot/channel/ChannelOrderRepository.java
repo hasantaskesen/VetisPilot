@@ -18,10 +18,11 @@ public class ChannelOrderRepository {
 
     /** A product of the branch's seller, with the branch stock and whether the branch closed it in this channel. */
     /** {@code price} = the price the customer pays now in this channel (after a running discount, US-14). */
+    /** {@code expired} = the branch's best-before date has passed (Berlin date): never sold. */
     public record Product(long id, String sku, BigDecimal price, BigDecimal volumeL, int stock, boolean closedInChannel,
-                          Long discountId) {
+                          Long discountId, boolean expired) {
         public Product(long id, String sku, BigDecimal price, BigDecimal volumeL, int stock, boolean closedInChannel) {
-            this(id, sku, price, volumeL, stock, closedInChannel, null);
+            this(id, sku, price, volumeL, stock, closedInChannel, null, false);
         }
     }
 
@@ -55,6 +56,7 @@ public class ChannelOrderRepository {
         return jdbc.query("""
                 SELECT p.id, p.sku, p.price, p.volume_l, COALESCE(bs.quantity, 0) AS stock,
                        COALESCE(NOT s.on_sale, FALSE) AS closed, d.id AS discount_id,
+                       COALESCE(bs.best_before < (now() AT TIME ZONE 'Europe/Berlin')::date, FALSE) AS expired,
                        CASE WHEN d.id IS NULL THEN p.price
                             ELSE GREATEST(0.01, ROUND(GREATEST(CASE d.type WHEN 'PERCENT' THEN p.price * (1 - LEAST(d.value, 70) / 100)
                                                                          ELSE p.price - d.value END, p.price * 0.30), 2)) END AS pay_price
@@ -71,7 +73,7 @@ public class ChannelOrderRepository {
                 .addValue("ch", channelId).addValue("skus", skus),
                 (rs, i) -> new Product(rs.getLong("id"), rs.getString("sku"), rs.getBigDecimal("pay_price"),
                         rs.getBigDecimal("volume_l"), rs.getInt("stock"), rs.getBoolean("closed"),
-                        rs.getObject("discount_id") == null ? null : rs.getLong("discount_id")));
+                        rs.getObject("discount_id") == null ? null : rs.getLong("discount_id"), rs.getBoolean("expired")));
     }
 
     /**

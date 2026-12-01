@@ -54,3 +54,6 @@ In server mode ([API 01 §6](01-login.md)) the panel loads `GET /products` right
 A sale switch sends `PATCH /products/{sku}/sale` and changes on the screen **only after the server said yes**; if the server cannot be reached, the switch stays as it was and a message says the change was not saved. An expired token logs the user out. In demo mode (GitHub Pages) the switches work only in the browser, as before.
 
 Tried in the browser: close cola in GK → row in `product_channel_status` (*updated by Nadia Brenner*) and `PRODUCT_SALE_CLOSED` in the audit log → still closed after reloading the page → opened again.
+
+## Never sold after the best-before date
+A product whose best-before date in the branch lies **before today** (Berlin date; the day itself still counts) is never sold: the list shows `onSale: false` in every channel, opening the sale answers 409 `PRODUCT_EXPIRED`, a signed channel order with it is refused as a whole with 422 `PRODUCT_EXPIRED`, discounts leave it out, and the database refuses such an order line too (trigger V11). The panel shows it with a red *Past best-before – not sold* tag and a locked switch. Tests: `ChannelOrderServiceTest`, `ApiFlowIntegrationTest.aProductPastItsBestBeforeDateIsNeverSold`.

@@ -44,7 +44,7 @@ Stop: `docker compose down` · start again from an empty database: `docker compo
 | **Split orders** | an order over 20 litres is split between 2, 3, 4 … couriers by volume; the parts are cancelled together |
 | **Cancellation** | reasons with rules (e.g. *customer unreachable* only after two calls 2 minutes apart); the channel reports *on the way*, *delivered* or its own cancellation |
 | **Returns** | request from the channel → approve / reject → courier back at the store → one-time **QR code** → refund; partial returns |
-| **Products** | stock, best-before date, on sale per channel |
+| **Products** | stock, best-before date, on sale per channel; **never sold after the best-before date** |
 | **Discounts** | per channel and time: all, a category, chosen products or *best-before soon*; at most 70 %, one discount per product; new orders keep the discounted price |
 | **Reports** | day, week, month, year in Berlin time; revenue, average basket, cancellations, returns, best sellers |
 | **Reviews** | average, star distribution, service / taste / delivery |
@@ -56,7 +56,7 @@ flowchart LR
     CH["Delivery channels<br/>HTGO · GK<br/>(simulated: tools/SendChannelOrder)"] -- "signed JSON<br/>HMAC-SHA256" --> API
     P["Panel<br/>HTML · CSS · JavaScript<br/>EN / DE / TR"] -- "REST + JWT" --> API
     C["Courier<br/>(scans the QR code)"] -- "one-time code" --> API
-    API["Spring Boot API<br/>Java 21 · 29 endpoints"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V10<br/>triggers = 2nd lock")]
+    API["Spring Boot API<br/>Java 21 · 29 endpoints"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V11<br/>triggers = 2nd lock")]
 ```
 
 | Layer | Technology |
@@ -70,7 +70,7 @@ flowchart LR
 **Rules are checked twice:** the backend refuses a wrong request with a clear error code, and the database refuses it again with a trigger or constraint – even if someone writes SQL directly ("second lock").
 
 ## Quality
-- **124 tests** – 117 unit tests and 7 end-to-end tests over HTTP against a real PostgreSQL in Docker ([details](docs/api/12-tests-and-ci.md))
+- **126 tests** – 118 unit tests and 8 end-to-end tests over HTTP against a real PostgreSQL in Docker ([details](docs/api/12-tests-and-ci.md))
 - **CI:** every push to GitHub builds the project and runs all tests (badge at the top)
 - every endpoint documented in three languages and tried by hand on the real database
 

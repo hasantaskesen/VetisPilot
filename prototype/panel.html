@@ -112,6 +112,7 @@ body.dark .tour{background:var(--surf);color:var(--txt)} body.dark .tour p{color
 .disc-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px;margin:1px 2px 1px 0;white-space:nowrap;color:#fff} .disc-tag.htgo{background:var(--htgo)} .disc-tag.gk{background:var(--gk)}
 .in-disc{font-style:normal;font-size:12px;font-weight:800;color:#6D28D9;background:#EDE9FE;border-radius:999px;padding:3px 9px;white-space:nowrap} .pick.busy{opacity:.7;cursor:not-allowed} .busy-note{color:#92400E;font-weight:600} .disc-preview.empty{background:#FEF2F2;border-color:#FECACA;color:#991B1B} .btn[disabled]{opacity:.45;cursor:not-allowed}
 body.dark .in-disc{background:#2E1065;color:#DDD6FE} body.dark .busy-note{color:#FCD34D} body.dark .disc-preview.empty{background:#3B0D0D;border-color:#7F1D1D;color:#FCA5A5}
+.exp-tag{font-style:normal;font-size:12px;font-weight:800;color:#991B1B;background:#FEE2E2;border-radius:999px;padding:2px 8px;white-space:nowrap} body.dark .exp-tag{background:#3B0D0D;color:#FCA5A5}
 .src-badge{display:inline-block;margin-left:10px;vertical-align:middle;font-size:12px;font-weight:700;letter-spacing:0;color:#15803D;background:#DCFCE7;border-radius:999px;padding:3px 10px} body.dark .src-badge{background:#052e1a;color:#4ADE80}
 .cnote{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#FFF7E6;border:1px solid #FDE2B3;color:#7C4A03;font-size:14px} body.dark .cnote{background:#3a2a0a;border-color:#5c4210;color:#FCD34D}
 .call-ask{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border:1px dashed var(--line);border-radius:12px} .call-ask .btn{padding:8px 14px}
@@ -809,7 +810,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       barcodeDup:"Bu barkod başka bir üründe kullanılıyor", save:"Kaydet", cancel:"Vazgeç", required:"Zorunlu alanları doldur.",
       savedToast:"Ürün kaydedildi.", importTitle:"Ürünleri içe aktar", importInfo:"Başlık satırlı bir CSV dosyası seç. Sütunlar (virgül ya da noktalı virgülle):",
       chooseFile:"Dosya seç", sampleFile:"Örnek dosya", copySample:"Örneği kopyala", copied:"Kopyalandı.", selectToCopy:"Metin seçildi, kopyalamak için Kopyala'ya bas.", importResult:"{ok} ürün eklendi, {bad} satır hatalı.", noFile:"Henüz dosya seçilmedi.", rowErr:"Satır {n}: {reason}", errColumns:"sütun sayısı eksik (9 sütun olmalı)", errBarcodeExcel:"barkod Excel'de bilimsel sayıya dönüşmüş (ör. 2,00E+12) – barkod sütununu Metin olarak biçimlendir", errBarcodeLength:"barkod 13 rakam olmalı", errBarcodeCheck:"barkodun son hanesi (kontrol hanesi) yanlış", errBarcodeTwice:"bu barkod dosyada iki kez var", errBarcodeDup:"bu barkod zaten bir üründe kullanılıyor", errName:"ürün adı (TR/DE/EN) eksik", errBrand:"marka bulunamadı", errCategory:"kategori kodu geçersiz (ör. DRY, SNK)", errSize:"boyut eksik", errPrice:"fiyat pozitif bir sayı olmalı", errStock:"stok tam sayı olmalı",
-      saleStatus:"Satışa Aç / Kapat", saleInfo:"Kapalı ürün o kanaldaki müşterilere gösterilmez ve sipariş edilemez. Stoğu 0 olan ürün otomatik olarak kapalıdır.", onSale:"Satışta", offSale:"Kapalı", noStock:"Stok yok",
+      saleStatus:"Satışa Aç / Kapat", saleInfo:"Kapalı ürün o kanaldaki müşterilere gösterilmez ve sipariş edilemez. Stoğu 0 olan ürün otomatik olarak kapalıdır.", onSale:"Satışta", offSale:"Kapalı", noStock:"Stok yok", expiredTag:"SKT geçti – satılmaz",
       filterAll:"Tümü", filterOn:"Satışta", filterOff:"Kapalı olanlar", saleCount:"{on} satışta · {off} kapalı", saleOpened:"{p} · {ch}: satışa açıldı", saleClosed:"{p} · {ch}: satışa kapatıldı", searchSale:"Ürün, marka ya da barkod ara…", closeBoth:"Her iki kanalda", openSaleList:"Satış durumunu değiştir",
       byReason:"Nedene göre", customerNote:"Müşteri notu",
       RR_DAMAGED:"Hasar görmüş ürün", RR_SPOILED:"Bozulmuş ürün", RR_EXPIRED:"Son kullanma tarihi geçmiş", RR_WRONG_ITEM:"Yanlış ürün gönderildi", RR_MISSING_ITEM:"Eksik ürün", RR_COLD_CHAIN:"Soğuk zincir bozulmuş",
@@ -886,7 +887,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       barcodeDup:"Dieser Barcode wird schon bei einem anderen Produkt verwendet", save:"Speichern", cancel:"Abbrechen", required:"Bitte Pflichtfelder ausfüllen.",
       savedToast:"Produkt gespeichert.", importTitle:"Produkte importieren", importInfo:"Wähle eine CSV-Datei mit Kopfzeile. Spalten (Komma oder Semikolon):",
       chooseFile:"Datei wählen", sampleFile:"Beispieldatei", copySample:"Beispiel kopieren", copied:"Kopiert.", selectToCopy:"Text markiert, zum Kopieren auf Kopieren tippen.", importResult:"{ok} Produkte hinzugefügt, {bad} Zeilen fehlerhaft.", noFile:"Noch keine Datei gewählt.", rowErr:"Zeile {n}: {reason}", errColumns:"zu wenige Spalten (9 erforderlich)", errBarcodeExcel:"Excel hat den Barcode in eine wissenschaftliche Zahl umgewandelt (z. B. 2,00E+12) – Barcode-Spalte als Text formatieren", errBarcodeLength:"Barcode muss 13 Ziffern haben", errBarcodeCheck:"letzte Ziffer (Prüfziffer) des Barcodes ist falsch", errBarcodeTwice:"dieser Barcode steht zweimal in der Datei", errBarcodeDup:"dieser Barcode wird schon bei einem Produkt verwendet", errName:"Produktname (TR/DE/EN) fehlt", errBrand:"Marke nicht gefunden", errCategory:"Kategoriecode ungültig (z. B. DRY, SNK)", errSize:"Größe fehlt", errPrice:"Preis muss eine positive Zahl sein", errStock:"Bestand muss eine ganze Zahl sein",
-      saleStatus:"Verkauf freigeben / sperren", saleInfo:"Ein gesperrtes Produkt wird den Kunden dieses Kanals nicht angezeigt und kann nicht bestellt werden. Produkte mit Bestand 0 sind automatisch gesperrt.", onSale:"Im Verkauf", offSale:"Gesperrt", noStock:"Kein Bestand",
+      saleStatus:"Verkauf freigeben / sperren", saleInfo:"Ein gesperrtes Produkt wird den Kunden dieses Kanals nicht angezeigt und kann nicht bestellt werden. Produkte mit Bestand 0 sind automatisch gesperrt.", onSale:"Im Verkauf", offSale:"Gesperrt", noStock:"Kein Bestand", expiredTag:"MHD abgelaufen – kein Verkauf",
       filterAll:"Alle", filterOn:"Im Verkauf", filterOff:"Gesperrte", saleCount:"{on} im Verkauf · {off} gesperrt", saleOpened:"{p} · {ch}: für den Verkauf freigegeben", saleClosed:"{p} · {ch}: für den Verkauf gesperrt", searchSale:"Produkt, Marke oder Barcode suchen …", closeBoth:"In beiden Kanälen", openSaleList:"Verkaufsstatus ändern",
       byReason:"Nach Grund", customerNote:"Notiz des Kunden",
       RR_DAMAGED:"Beschädigtes Produkt", RR_SPOILED:"Verdorbenes Produkt", RR_EXPIRED:"Mindesthaltbarkeit abgelaufen", RR_WRONG_ITEM:"Falsches Produkt geliefert", RR_MISSING_ITEM:"Fehlendes Produkt", RR_COLD_CHAIN:"Kühlkette unterbrochen",
@@ -964,7 +965,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       barcodeDup:"This barcode is already used by another product", save:"Save", cancel:"Cancel", required:"Please fill in the required fields.",
       savedToast:"Product saved.", importTitle:"Import products", importInfo:"Choose a CSV file with a header row. Columns (comma or semicolon):",
       chooseFile:"Choose file", sampleFile:"Sample file", copySample:"Copy sample", copied:"Copied.", selectToCopy:"Text selected, tap Copy to copy it.", importResult:"{ok} products added, {bad} rows with errors.", noFile:"No file chosen yet.", rowErr:"Row {n}: {reason}", errColumns:"too few columns (9 needed)", errBarcodeExcel:"Excel turned the barcode into a scientific number (e.g. 2.00E+12) – format the barcode column as text", errBarcodeLength:"barcode must have 13 digits", errBarcodeCheck:"the barcode's last digit (check digit) is wrong", errBarcodeTwice:"this barcode appears twice in the file", errBarcodeDup:"this barcode is already used by a product", errName:"product name (TR/DE/EN) missing", errBrand:"brand not found", errCategory:"invalid category code (e.g. DRY, SNK)", errSize:"size missing", errPrice:"price must be a positive number", errStock:"stock must be a whole number",
-      saleStatus:"Open / close for sale", saleInfo:"A closed product is hidden from the customers of that channel and cannot be ordered. Products with 0 stock are closed automatically.", onSale:"On sale", offSale:"Closed", noStock:"No stock",
+      saleStatus:"Open / close for sale", saleInfo:"A closed product is hidden from the customers of that channel and cannot be ordered. Products with 0 stock are closed automatically.", onSale:"On sale", offSale:"Closed", noStock:"No stock", expiredTag:"Past best-before – not sold",
       filterAll:"All", filterOn:"On sale", filterOff:"Closed", saleCount:"{on} on sale · {off} closed", saleOpened:"{p} · {ch}: opened for sale", saleClosed:"{p} · {ch}: closed for sale", searchSale:"Search product, brand or barcode…", closeBoth:"In both channels", openSaleList:"Change sales status",
       byReason:"By reason", customerNote:"Customer note",
       RR_DAMAGED:"Damaged product", RR_SPOILED:"Spoiled product", RR_EXPIRED:"Past best-before date", RR_WRONG_ITEM:"Wrong product delivered", RR_MISSING_ITEM:"Missing product", RR_COLD_CHAIN:"Cold chain broken",
@@ -1198,7 +1199,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   function branchCancelAllowed(o, c) { return BRANCH_CANCEL.indexOf(c) >= 0 && (!NEEDS_CALLS[c] || o.calls >= 2); }
   function scoreNote(code) { return SCORE_SAFE[code] ? '<span class="score ok">✓ ' + t("scoreSafe") + '</span>' : '<span class="score bad">⚠ ' + t("scoreHit") + '</span>'; }
   // Sales status per channel: p.closed = {htgo:true} closes the product only in HTGO Market
-  function isOpen(p, ch) { return p.stock > 0 && !(p.closed && p.closed[ch]); }
+  function isOpen(p, ch) { return p.stock > 0 && !p.expired && !(p.closed && p.closed[ch]); }   // past the best-before date = never sold
   P["FRZ-004"].closed = {htgo:false, gk:true};
   P["PCR-005"].closed = {htgo:true, gk:true};
   P["SNK-001"].closed = {htgo:true, gk:false};
@@ -1578,7 +1579,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     shown.forEach(function (sku) {
       var p = P[sku];
       html += '<div class="prow"><img class="ph" src="' + photoOf(p) + '" alt="">' +
-        '<span class="nm"><b>' + esc(p[lang]) + '</b><span>' + esc(p.brand) + ' · VP-' + sku + '</span><span class="code">' + SVG.barcode + p.ean + '</span>' +
+        '<span class="nm"><b>' + esc(p[lang]) + (p.expired ? ' <em class="exp-tag">⛔ ' + t("expiredTag") + '</em>' : '') + '</b><span>' + esc(p.brand) + ' · VP-' + sku + '</span><span class="code">' + SVG.barcode + p.ean + '</span>' +
         '<span class="show-s"><b style="display:inline">' + money(p.price) + '</b>' + (discTags(sku) ? ' ' + discTags(sku) : '') + ' · ' + esc(p.size[lang]) + ' · ' + t("colStock") + ' ' + p.stock + '</span></span>' +
         '<span class="hide-s">' + esc(p.size[lang]) + '</span><span class="hide-s">' + (discTags(sku) ? '<s class="old-price">' + money(p.price) + '</s> ' + discTags(sku) : money(p.price)) + (p.kg ? ' <span class="note">/ ' + esc(p.size[lang]) + '</span>' : '') + '</span>' +
         '<span class="hide-s">' + p.stock + '</span>' +
@@ -1620,8 +1621,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
       html += '<div class="srow' + (closedSomewhere ? ' closed' : '') + '"><img class="ph" src="' + photoOf(p) + '" alt="">' +
         '<span class="nm"><b>' + esc(p[lang]) + '</b><span>' + esc(p.brand) + ' · ' + esc(p.size[lang]) + ' · ' + money(p.price) + '</span><span>' + t("colStock") + ': ' + p.stock + '</span></span>';
       ["htgo","gk"].forEach(function (ch) {
-        var on = isOpen(p, ch), label = p.stock <= 0 ? t("noStock") : t(on ? "onSale" : "offSale");
-        html += '<span class="tgl-cell"><button class="tgl" role="switch" aria-checked="' + on + '" data-sale="' + sku + '|' + ch + '"' + (p.stock <= 0 ? ' disabled' : '') +
+        var on = isOpen(p, ch), label = p.expired ? t("expiredTag") : p.stock <= 0 ? t("noStock") : t(on ? "onSale" : "offSale");
+        html += '<span class="tgl-cell"><button class="tgl" role="switch" aria-checked="' + on + '" data-sale="' + sku + '|' + ch + '"' + (p.stock <= 0 || p.expired ? ' disabled' : '') +
           ' aria-label="' + esc(p[lang]) + ' – ' + CH[ch].name + ': ' + label + '"></button>' + label + '</span>';
       });
       html += '</div>';
@@ -2330,7 +2331,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
   }
   // one discount per product at a time: a product in a running discount of this channel is not taken into a new one
   function runningDiscOf(sku, ch) { return DISCOUNTS.filter(function (d) { return d.ch === ch && discActive(d) && discMatches(d, sku); })[0] || null; }
-  function formCandidates(f) { var fd = formDisc(f); return Object.keys(P).filter(function (s) { return P[s].stock > 0 && discMatches(fd, s); }); }
+  function formCandidates(f) { var fd = formDisc(f); return Object.keys(P).filter(function (s) { return P[s].stock > 0 && !P[s].expired && discMatches(fd, s); }); }
   function formTargets(f, ch) { return formCandidates(f).filter(function (s) { return !runningDiscOf(s, ch); }); }
   function formBusy(f, ch) { return formCandidates(f).filter(function (s) { return !!runningDiscOf(s, ch); }); }
   function busyTag(sku, ch) {
@@ -2684,7 +2685,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     }
     if (d.sale) {
       var sp = d.sale.split("|"), prod = P[sp[0]], sch = sp[1];
-      if (prod.stock <= 0) return;
+      if (prod.stock <= 0 || prod.expired) return;
       if (serverData) { saveSaleOnServer(sp[0], sch, !isOpen(prod, sch)); return; }
       prod.closed = prod.closed || {};
       prod.closed[sch] = isOpen(prod, sch);
@@ -2996,7 +2997,8 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
     p.price = Number(v.price); p.stock = v.stock; p.ean = v.barcode; p.brand = v.brand; p.cat = v.category;
     if (v.soldBy === "WEIGHT") p.kg = Number(v.weightKg); else delete p.kg;
     if (v.volumeL != null) VOL[v.sku] = Number(v.volumeL);
-    if (v.daysLeft != null) EXPIRY_DAYS[v.sku] = v.daysLeft;     // the discount page's best-before list uses the real dates
+    if (v.daysLeft != null) EXPIRY_DAYS[v.sku] = v.daysLeft;
+    p.expired = v.daysLeft != null && v.daysLeft < 0;           // past the best-before date: never sold, shown with a red tag     // the discount page's best-before list uses the real dates
     p.closed = p.closed || {};
     if (v.stock > 0) { p.closed.htgo = !v.onSale.HTGO; p.closed.gk = !v.onSale.GK; }   // without stock both are off anyway
   }
@@ -3268,7 +3270,7 @@ body.dark .ch-card .kv-active b,body.dark .ch-card .kv-returns b{color:#fff}
           applyApiProduct(res.body); render();
           toast(t(wantOpen ? "saleOpened" : "saleClosed").replace("{p}", P[sku][lang]).replace("{ch}", CH[ch].name));
         } else if (res.status === 401) sessionExpired();
-        else toast(t(res.body.error === "OUT_OF_STOCK" ? "noStockOpen" : "serverError"));
+        else toast(res.body.error === "PRODUCT_EXPIRED" ? t("expiredTag") : t(res.body.error === "OUT_OF_STOCK" ? "noStockOpen" : "serverError"));
       })
       .catch(function () { toast(t("serverError")); });
   }

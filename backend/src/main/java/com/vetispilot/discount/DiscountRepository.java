@@ -68,6 +68,7 @@ public class DiscountRepository {
                   FROM products p
                   JOIN branch_stock bs ON bs.branch_id = :branch AND bs.product_id = p.id
                  WHERE p.seller_id = :seller AND p.status = 'ACTIVE' AND bs.quantity > 0
+                   AND (bs.best_before IS NULL OR bs.best_before >= :today)   -- past the best-before date = never sold
                 """ + filter + " ORDER BY p.sku",
                 new MapSqlParameterSource().addValue("branch", branchId).addValue("seller", sellerId)
                         .addValue("cat", categoryId).addValue("skus", skus == null || skus.isEmpty() ? List.of("") : skus)

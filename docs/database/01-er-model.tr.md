@@ -257,5 +257,6 @@ Tıklanabilir prototipin (v1.0.1) testi yeni kurallar getirdi. Bunlar ikinci Fly
 | **V6:** `orders_cancel_guard`'ın yeni sürümü | bölünmüş siparişin **bütün kısımlarının** aramaları birlikte sayılır, böylece kısımlar birlikte iptal edilebilir ([`V6__cancel_split_order_together.sql`](../../backend/src/main/resources/db/migration/V6__cancel_split_order_together.sql)) | PD-08, PD-09 |
 | **V8:** `discount_products_one_running` tetikleyicisi | bir ürün şube ve kanal başına sadece **bir çalışan indirimde** olabilir ([`V8__one_running_discount_per_product.sql`](../../backend/src/main/resources/db/migration/V8__one_running_discount_per_product.sql)) |
 | **V9:** `reviews.customer_name` | kanalın gösterdiği ad, sadece ad + soyadın baş harfi (KVKK/DSGVO) ([`V9__review_customer_name.sql`](../../backend/src/main/resources/db/migration/V9__review_customer_name.sql)) |
+| **V11:** `order_items_not_expired` tetikleyicisi | **SKT'si geçmiş** ürün hiçbir yeni sipariş satırına giremez ([`V11__never_sell_expired.sql`](../../backend/src/main/resources/db/migration/V11__never_sell_expired.sql)) |
 
 Bütün kurallar geri alınan bir transaction içinde deneme verisiyle test edildi (ör. iptal için tek arama yetmez, kurye yoldayken QR reddedilir, %80 indirim reddedilir).

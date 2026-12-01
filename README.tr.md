@@ -46,7 +46,7 @@ Durdur: `docker compose down` · boş veritabanıyla yeniden başlat: `docker co
 | **Bölünmüş siparişler** | 20 litreyi aşan sipariş hacme göre 2, 3, 4 … kuryeye bölünür; kısımlar birlikte iptal edilir |
 | **İptal** | kurallı nedenler (örn. *müşteriye ulaşılamadı* sadece 2 dakika arayla iki aramadan sonra); kanal *yolda*, *teslim edildi* ya da kendi iptalini bildirir |
 | **İadeler** | kanaldan talep → onay / red → kurye mağazaya döner → tek kullanımlık **QR kod** → para iadesi; kısmi iade |
-| **Ürünler** | stok, son tüketim tarihi, kanal başına satışta |
+| **Ürünler** | stok, son tüketim tarihi, kanal başına satışta; **SKT geçince asla satılmaz** |
 | **İndirimler** | kanal ve süre başına: tümü, bir kategori, seçili ürünler ya da *SKT'si yaklaşanlar*; en fazla %70, ürün başına tek indirim; yeni siparişler indirimli fiyatı saklar |
 | **Raporlar** | Berlin saatine göre gün, hafta, ay, yıl; ciro, ortalama sepet, iptaller, iadeler, en çok satanlar |
 | **Değerlendirmeler** | ortalama, yıldız dağılımı, servis / lezzet / teslimat |
@@ -58,7 +58,7 @@ flowchart LR
     CH["Teslimat kanalları<br/>HTGO · GK<br/>(simülasyon: tools/SendChannelOrder)"] -- "imzalı JSON<br/>HMAC-SHA256" --> API
     P["Panel<br/>HTML · CSS · JavaScript<br/>EN / DE / TR"] -- "REST + JWT" --> API
     C["Kurye<br/>(QR kodu okutur)"] -- "tek kullanımlık kod" --> API
-    API["Spring Boot API<br/>Java 21 · 29 uç nokta"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V10<br/>tetikleyiciler = 2. kilit")]
+    API["Spring Boot API<br/>Java 21 · 29 uç nokta"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V11<br/>tetikleyiciler = 2. kilit")]
 ```
 
 | Katman | Teknoloji |
@@ -72,7 +72,7 @@ flowchart LR
 **Kurallar iki kez kontrol edilir:** backend yanlış bir isteği açık bir hata koduyla reddeder, veritabanı da bir tetikleyici ya da kısıtla bir kez daha reddeder – biri doğrudan SQL yazsa bile ("ikinci kilit").
 
 ## Kalite
-- **124 test** – 117 birim testi ve Docker'daki gerçek PostgreSQL'e karşı HTTP üzerinden 7 uçtan uca test ([ayrıntılar](docs/api/12-tests-and-ci.tr.md))
+- **126 test** – 118 birim testi ve Docker'daki gerçek PostgreSQL'e karşı HTTP üzerinden 8 uçtan uca test ([ayrıntılar](docs/api/12-tests-and-ci.tr.md))
 - **CI:** GitHub'a her yükleme projeyi derler ve bütün testleri çalıştırır (en üstteki rozet)
 - her uç nokta üç dilde belgelendi ve gerçek veritabanında elle denendi
 

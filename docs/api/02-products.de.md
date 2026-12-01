@@ -54,3 +54,6 @@ Im Server-Modus ([API 01 §6](01-login.de.md)) lädt das Panel `GET /products` d
 Ein Verkaufsschalter sendet `PATCH /products/{sku}/sale` und ändert sich auf dem Bildschirm **erst, wenn der Server zugestimmt hat**; ist der Server nicht erreichbar, bleibt der Schalter, wie er war, und eine Meldung sagt, dass nichts gespeichert wurde. Ein abgelaufenes Token meldet ab. Im Demo-Modus (GitHub Pages) wirken die Schalter wie bisher nur im Browser.
 
 Im Browser ausprobiert: Cola bei GK schließen → Zeile in `product_channel_status` (*geändert von Nadia Brenner*) und `PRODUCT_SALE_CLOSED` im Audit-Log → nach dem Neuladen der Seite weiter geschlossen → wieder geöffnet.
+
+## Nach dem MHD nie verkauft
+Ein Produkt, dessen MHD in der Filiale **vor heute** liegt (Berliner Datum; der Tag selbst zählt noch), wird nie verkauft: Die Liste zeigt in jedem Kanal `onSale: false`, das Freigeben antwortet mit 409 `PRODUCT_EXPIRED`, eine signierte Kanalbestellung damit wird als Ganzes mit 422 `PRODUCT_EXPIRED` abgelehnt, Rabatte lassen es aus, und auch die Datenbank lehnt eine solche Bestellzeile ab (Trigger V11). Das Panel zeigt es mit dem roten Hinweis *MHD abgelaufen – kein Verkauf* und gesperrtem Schalter. Tests: `ChannelOrderServiceTest`, `ApiFlowIntegrationTest.aProductPastItsBestBeforeDateIsNeverSold`.

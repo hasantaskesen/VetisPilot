@@ -46,7 +46,7 @@ Beenden: `docker compose down` · mit leerer Datenbank neu starten: `docker comp
 | **Geteilte Bestellungen** | eine Bestellung über 20 Liter wird nach Volumen auf 2, 3, 4 … Kuriere verteilt; die Teile werden zusammen storniert |
 | **Stornierung** | Gründe mit Regeln (z. B. *Kunde nicht erreichbar* erst nach zwei Anrufen im Abstand von 2 Minuten); der Kanal meldet *unterwegs*, *zugestellt* oder seine eigene Stornierung |
 | **Retouren** | Anfrage vom Kanal → genehmigen / ablehnen → Kurier zurück in der Filiale → Einmal-**QR-Code** → Erstattung; Teilretouren |
-| **Produkte** | Bestand, Mindesthaltbarkeitsdatum, im Verkauf pro Kanal |
+| **Produkte** | Bestand, Mindesthaltbarkeitsdatum, im Verkauf pro Kanal; **nach dem MHD nie verkauft** |
 | **Rabatte** | pro Kanal und Zeit: alle, eine Kategorie, ausgewählte Produkte oder *MHD bald*; höchstens 70 %, ein Rabatt pro Produkt; neue Bestellungen behalten den Rabattpreis |
 | **Berichte** | Tag, Woche, Monat, Jahr in Berliner Zeit; Umsatz, Durchschnittskorb, Stornos, Retouren, Bestseller |
 | **Bewertungen** | Durchschnitt, Sterneverteilung, Service / Geschmack / Lieferung |
@@ -58,7 +58,7 @@ flowchart LR
     CH["Lieferkanäle<br/>HTGO · GK<br/>(simuliert: tools/SendChannelOrder)"] -- "signiertes JSON<br/>HMAC-SHA256" --> API
     P["Panel<br/>HTML · CSS · JavaScript<br/>EN / DE / TR"] -- "REST + JWT" --> API
     C["Kurier<br/>(scannt den QR-Code)"] -- "Einmalcode" --> API
-    API["Spring-Boot-API<br/>Java 21 · 29 Endpunkte"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V10<br/>Trigger = 2. Schloss")]
+    API["Spring-Boot-API<br/>Java 21 · 29 Endpunkte"] -- "SQL (JdbcTemplate)" --> DB[("PostgreSQL 16<br/>Flyway V1 – V11<br/>Trigger = 2. Schloss")]
 ```
 
 | Schicht | Technologie |
@@ -72,7 +72,7 @@ flowchart LR
 **Regeln werden doppelt geprüft:** Das Backend lehnt eine falsche Anfrage mit einem klaren Fehlercode ab, und die Datenbank lehnt sie noch einmal per Trigger oder Constraint ab – auch wenn jemand direkt SQL schreibt („zweites Schloss“).
 
 ## Qualität
-- **124 Tests** – 117 Unit-Tests und 7 End-to-End-Tests über HTTP gegen ein echtes PostgreSQL in Docker ([Details](docs/api/12-tests-and-ci.de.md))
+- **126 Tests** – 118 Unit-Tests und 8 End-to-End-Tests über HTTP gegen ein echtes PostgreSQL in Docker ([Details](docs/api/12-tests-and-ci.de.md))
 - **CI:** jeder Push auf GitHub baut das Projekt und führt alle Tests aus (Badge oben)
 - jeder Endpunkt in drei Sprachen dokumentiert und von Hand mit der echten Datenbank ausprobiert
 
